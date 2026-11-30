@@ -14,6 +14,8 @@ import { NoticeCard } from '@/components/notice-card';
 import { Card, Chip, SectionTitle } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { useNotices } from '@/context/notices';
+import { useProfile } from '@/context/profile';
+import { useToast } from '@/context/toast';
 import { useTheme } from '@/hooks/use-theme';
 import { getStatus } from '@/lib/date';
 import {
@@ -38,25 +40,58 @@ const VERDICT_LABEL: Record<Verdict, string> = {
   ineligible: '해당 없음',
 };
 
+type Form = {
+  age: string;
+  householdSize: number;
+  monthlyIncome: string;
+  totalAssets: string;
+  carValue: string;
+  homeless: boolean;
+  marital: MaritalStatus;
+  isStudent: boolean;
+  isRecipient: boolean;
+};
+
+const DEFAULT_FORM: Form = {
+  age: '29',
+  householdSize: 1,
+  monthlyIncome: '280',
+  totalAssets: '5000',
+  carValue: '0',
+  homeless: true,
+  marital: 'single',
+  isStudent: false,
+  isRecipient: false,
+};
+
+function toForm(p: Profile): Form {
+  return {
+    ...p,
+    age: String(p.age),
+    monthlyIncome: String(p.monthlyIncome),
+    totalAssets: String(p.totalAssets),
+    carValue: String(p.carValue),
+  };
+}
+
 export default function CheckScreen() {
+  const { loaded, profile } = useProfile();
+  // 저장된 진단 정보를 불러온 뒤 폼을 그림 (불러온 값으로 초기화)
+  if (!loaded) return null;
+  return <CheckForm initial={profile} />;
+}
+
+function CheckForm({ initial }: { initial: Profile | null }) {
   const t = useTheme();
+  const toast = useToast();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const resultsY = useRef(0);
-  const [form, setForm] = useState({
-    age: '29',
-    householdSize: 1,
-    monthlyIncome: '280',
-    totalAssets: '5000',
-    carValue: '0',
-    homeless: true,
-    marital: 'single' as MaritalStatus,
-    isStudent: false,
-    isRecipient: false,
-  });
-  const [results, setResults] = useState<EligibilityResult[] | null>(null);
+  const { saveProfile, clearProfile } = useProfile();
+  const [form, setForm] = useState<Form>(initial ? toForm(initial) : DEFAULT_FORM);
+  const [results, setResults] = useState<EligibilityResult[] | null>(initial ? checkEligibility(initial) : null);
   const { notices } = useNotices();
 
-  const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => {
+  const set = <K extends keyof Form>(key: K, value: Form[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
     setResults(null);
   };
@@ -140,6 +175,7 @@ export default function CheckScreen() {
           style={({ pressed }) => [styles.submit, { backgroundColor: t.primary, opacity: pressed ? 0.85 : 1 }]}
           onPress={() => {
             setResults(checkEligibility(profile));
+            saveProfile(profile);
             setTimeout(() => scrollRef.current?.scrollTo({ y: resultsY.current - 8, animated: true }), 100);
           }}>
           <Text style={styles.submitText}>진단하기</Text>
@@ -173,7 +209,18 @@ export default function CheckScreen() {
 
           <Text style={[styles.disclaimer, { color: t.textSecondary }]}>
             ※ 간이 진단이며 기준값은 예시 근사치입니다. 실제 자격은 공고문과 LH·SH 청약센터에서 반드시 확인하세요.
+            {'\n'}※ 입력한 정보는 이 기기에만 저장되고, 모집공고 탭의 &apos;나에게 맞는 공고&apos; 필터에 쓰여요.
           </Text>
+          <Pressable
+            hitSlop={8}
+            onPress={() => {
+              clearProfile();
+              setForm(DEFAULT_FORM);
+              setResults(null);
+              toast.show('저장된 진단 정보를 지웠어요');
+            }}>
+            <Text style={[styles.clear, { color: t.textSecondary }]}>저장된 진단 정보 지우기</Text>
+          </Pressable>
 
           {matching.length > 0 ? (
             <View style={styles.results}>
@@ -273,4 +320,5 @@ const styles = StyleSheet.create({
   verdictText: { fontSize: 13, fontWeight: '800' },
   reason: { fontSize: 13, lineHeight: 19 },
   disclaimer: { fontSize: 12, lineHeight: 18 },
+  clear: { fontSize: 13, textDecorationLine: 'underline' },
 });

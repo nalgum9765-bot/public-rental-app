@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatMoney } from '@/components/notice-card';
@@ -18,11 +18,14 @@ export default function NoticeDetailScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { isFavorite, hasReminder, toggle, saved: savedList } = useFavorites();
-  const { getById } = useNotices();
+  const { getById, loading } = useNotices();
   const toast = useToast();
   const notice = getById(id) ?? savedList.find((n) => n.id === id);
 
-  if (!notice) return <EmptyState title="공고를 찾을 수 없어요" />;
+  // 알림을 눌러 바로 들어온 경우 공고 목록을 아직 불러오는 중일 수 있음
+  if (!notice && loading) return <ActivityIndicator style={{ marginTop: 64 }} color={t.primary} />;
+  if (!notice)
+    return <EmptyState title="공고를 찾을 수 없어요" description="마감되어 목록에서 내려간 공고일 수 있어요." />;
 
   const status = getStatus(notice.applyStart, notice.applyEnd);
   const saved = isFavorite(notice.id);

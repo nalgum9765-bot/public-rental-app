@@ -1,8 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { FlatList, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useNotices } from '@/context/notices';
+import { useProfile } from '@/context/profile';
 import { useToast } from '@/context/toast';
 
 import { NoticeCard } from '@/components/notice-card';
@@ -34,6 +36,9 @@ export default function NoticesScreen() {
   const [status, setStatus] = useState<NoticeStatus | null>(null);
   const [region, setRegion] = useState<Region | null>(null);
   const [type, setType] = useState<HousingType | null>(null);
+  const [onlyMine, setOnlyMine] = useState(false);
+  const { profile, eligibleTypes } = useProfile();
+  const mineActive = onlyMine && profile !== null;
 
   const filtered = useMemo(() => {
     const q = query.trim();
@@ -43,10 +48,11 @@ export default function NoticesScreen() {
           (!status || getStatus(n.applyStart, n.applyEnd) === status) &&
           (!region || n.region === region) &&
           (!type || n.type === type) &&
+          (!mineActive || eligibleTypes.includes(n.type)) &&
           (!q || n.title.includes(q) || n.address.includes(q) || n.targets.some((x) => x.includes(q))),
       ),
     );
-  }, [notices, query, status, region, type]);
+  }, [notices, query, status, region, type, mineActive, eligibleTypes]);
 
   const openCount = notices.filter((n) => getStatus(n.applyStart, n.applyEnd) === 'open').length;
 
@@ -74,6 +80,37 @@ export default function NoticesScreen() {
           </Text>
         </View>
       ) : null}
+
+      {profile ? (
+        <Pressable
+          onPress={() => setOnlyMine(!onlyMine)}
+          accessibilityRole="switch"
+          accessibilityState={{ checked: mineActive }}
+          style={[
+            styles.mine,
+            { backgroundColor: mineActive ? t.primary : t.card, borderColor: mineActive ? t.primary : t.border },
+          ]}>
+          <Ionicons
+            name={mineActive ? 'checkmark-circle' : 'person-circle-outline'}
+            size={20}
+            color={mineActive ? '#fff' : t.primary}
+          />
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.mineTitle, { color: mineActive ? '#fff' : t.text }]}>나에게 맞는 공고만 보기</Text>
+            <Text style={[styles.mineSub, { color: mineActive ? '#E8F0FE' : t.textSecondary }]} numberOfLines={2}>
+              {eligibleTypes.length > 0
+                ? `${eligibleTypes.join(' · ')} (전세임대·장기전세는 진단 미지원)`
+                : '자격진단 결과 신청 가능한 유형이 없어요'}
+            </Text>
+          </View>
+        </Pressable>
+      ) : (
+        <Pressable onPress={() => router.push('/check')} hitSlop={6}>
+          <Text style={[styles.mineHint, { color: t.primary }]}>
+            자격진단을 하면 나에게 맞는 공고만 골라 볼 수 있어요 →
+          </Text>
+        </Pressable>
+      )}
 
       <ChipRow>
         <Chip label="전체" selected={!status} onPress={() => setStatus(null)} />
@@ -156,6 +193,17 @@ const styles = StyleSheet.create({
   chipScroll: { marginHorizontal: -Spacing.lg },
   chipRow: { gap: 6, paddingHorizontal: Spacing.lg },
   count: { fontSize: 13, marginTop: Spacing.xs },
+  mine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    padding: Spacing.md,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+  },
+  mineTitle: { fontSize: 14, fontWeight: '700' },
+  mineSub: { fontSize: 12, marginTop: 2 },
+  mineHint: { fontSize: 13, fontWeight: '600', paddingVertical: 2 },
   banner: { padding: Spacing.md, borderRadius: Radius.md },
   bannerText: { fontSize: 13, fontWeight: '600', lineHeight: 18 },
 });

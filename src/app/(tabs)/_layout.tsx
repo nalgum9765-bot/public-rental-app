@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';
 import { Pressable, type ColorValue } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/hooks/use-theme';
 
@@ -17,12 +18,17 @@ function icon(name: IconName, activeName: IconName) {
 
 export default function TabLayout() {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
         tabBarActiveTintColor: t.primary,
         tabBarInactiveTintColor: t.textSecondary,
         headerTitleStyle: { fontWeight: '800' },
+        // 한글은 기본 줄높이(10px 글자 기준)보다 높아서 아래가 잘림 → 줄높이 지정
+        tabBarLabelStyle: { fontSize: 11, lineHeight: 15 },
+        // 기본 높이(웹 48px)에서는 아이콘+한글 라벨이 들어가지 않아 높이를 늘림 (아래 안전영역 포함)
+        tabBarStyle: { height: 58 + insets.bottom },
       }}>
       <Tabs.Screen
         name="index"

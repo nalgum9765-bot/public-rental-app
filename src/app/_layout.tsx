@@ -5,7 +5,9 @@ import { Platform, useColorScheme } from 'react-native';
 
 import { Colors } from '@/constants/theme';
 import { FavoritesProvider } from '@/context/favorites';
+import { NotificationRouter } from '@/components/notification-router';
 import { NoticesProvider } from '@/context/notices';
+import { ProfileProvider } from '@/context/profile';
 import { useHydrated } from '@/hooks/use-hydrated';
 import { ToastProvider } from '@/context/toast';
 import '@/lib/background'; // 백그라운드 작업 정의 (전역 범위에서 실행돼야 함)
@@ -42,11 +44,14 @@ export default function RootLayout() {
       <ToastProvider>
         <NoticesProvider>
           <FavoritesProvider>
-            <Stack>
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-              <Stack.Screen name="notice/[id]" options={{ title: '공고 상세', headerBackTitle: '뒤로' }} />
-              <Stack.Screen name="alerts" options={{ title: '새 공고 알림', headerBackTitle: '뒤로' }} />
-            </Stack>
+            <ProfileProvider>
+              <NotificationRouter />
+              <Stack>
+                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                <Stack.Screen name="notice/[id]" options={{ title: '공고 상세', headerBackTitle: '뒤로' }} />
+                <Stack.Screen name="alerts" options={{ title: '새 공고 알림', headerBackTitle: '뒤로' }} />
+              </Stack>
+            </ProfileProvider>
           </FavoritesProvider>
         </NoticesProvider>
       </ToastProvider>
