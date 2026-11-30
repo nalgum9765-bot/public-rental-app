@@ -1,0 +1,28 @@
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { NoticeCard } from '@/components/notice-card';
+import { Spacing } from '@/constants/theme';
+import type { Notice } from '@/data/notices';
+import { useTheme } from '@/hooks/use-theme';
+
+/** react-native-maps는 웹을 지원하지 않으므로 웹에서는 목록으로 대체 */
+export function NoticeMap({ notices }: { notices: Notice[] }) {
+  const t = useTheme();
+  return (
+    <ScrollView contentContainerStyle={styles.content}>
+      <View style={[styles.notice, { backgroundColor: t.primarySoft }]}>
+        <Text style={{ color: t.primary, fontWeight: '600' }}>
+          지도는 iOS·Android 앱에서 표시됩니다. 웹에서는 목록으로 보여드려요.
+        </Text>
+      </View>
+      {notices.map((n) => (
+        <NoticeCard key={n.id} notice={n} />
+      ))}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { padding: Spacing.lg, gap: Spacing.md, paddingTop: 72 },
+  notice: { padding: Spacing.md, borderRadius: 12 },
+});

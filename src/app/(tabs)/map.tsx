@@ -1,0 +1,65 @@
+import { useEffect, useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { NoticeMap } from '@/components/notice-map';
+import { Chip } from '@/components/ui';
+import { Spacing } from '@/constants/theme';
+import { fetchNotices } from '@/data/api';
+import type { Notice } from '@/data/notices';
+import { useTheme } from '@/hooks/use-theme';
+import { STATUS_LABEL, getStatus, type NoticeStatus } from '@/lib/date';
+
+export default function MapScreen() {
+  const t = useTheme();
+  const [notices, setNotices] = useState<Notice[]>([]);
+  const [status, setStatus] = useState<NoticeStatus | null>('open');
+
+  useEffect(() => {
+    fetchNotices().then(setNotices);
+  }, []);
+
+  const visible = useMemo(
+    () => notices.filter((n) => !status || getStatus(n.applyStart, n.applyEnd) === status),
+    [notices, status],
+  );
+
+  return (
+    <View style={[styles.container, { backgroundColor: t.background }]}>
+      <NoticeMap notices={visible} />
+
+      <SafeAreaView edges={['top']} style={styles.overlay} pointerEvents="box-none">
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+          <Chip label={`전체 ${notices.length}`} selected={!status} onPress={() => setStatus(null)} />
+          {(['open', 'upcoming', 'closed'] as const).map((s) => (
+            <Chip
+              key={s}
+              label={`${STATUS_LABEL[s]} ${notices.filter((n) => getStatus(n.applyStart, n.applyEnd) === s).length}`}
+              selected={status === s}
+              onPress={() => setStatus(s)}
+            />
+          ))}
+        </ScrollView>
+        <View style={[styles.legend, { backgroundColor: t.card }]}>
+          <Text style={[styles.legendText, { color: t.textSecondary }]}>
+            핀을 누르면 단지 정보, 말풍선을 누르면 상세 공고로 이동해요
+          </Text>
+        </View>
+      </SafeAreaView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  overlay: { position: 'absolute', top: 0, left: 0, right: 0, gap: Spacing.sm },
+  chips: { gap: 6, paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm },
+  legend: {
+    alignSelf: 'center',
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 6,
+    borderRadius: 999,
+    opacity: 0.92,
+  },
+  legendText: { fontSize: 12 },
+});

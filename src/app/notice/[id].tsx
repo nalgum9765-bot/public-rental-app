@@ -1,0 +1,142 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { formatMoney } from '@/components/notice-card';
+import { Card, EmptyState, SectionTitle, StatusBadge, Tag } from '@/components/ui';
+import { Radius, Spacing } from '@/constants/theme';
+import { useFavorites } from '@/context/favorites';
+import { useToast } from '@/context/toast';
+import { getNoticeById } from '@/data/api';
+import { useTheme } from '@/hooks/use-theme';
+import { dDayLabel, formatDate, getStatus } from '@/lib/date';
+
+export default function NoticeDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const { isFavorite, hasReminder, toggle } = useFavorites();
+  const toast = useToast();
+  const notice = getNoticeById(id);
+
+  if (!notice) return <EmptyState title="공고를 찾을 수 없어요" />;
+
+  const status = getStatus(notice.applyStart, notice.applyEnd);
+  const saved = isFavorite(notice.id);
+
+  const rows: [string, string][] = [
+    ['공급기관', notice.provider],
+    ['위치', notice.address],
+    ['모집 호수', `${notice.units.toLocaleString()}호`],
+    ['전용면적', notice.areas],
+    ['임대보증금', formatMoney(notice.deposit)],
+    ['월 임대료', notice.rent[1] === 0 ? '없음 (전세형)' : formatMoney(notice.rent)],
+  ];
+
+  const schedule: [string, string][] = [
+    ['공고일', formatDate(notice.announceDate)],
+    ['접수기간', `${formatDate(notice.applyStart)} ~ ${formatDate(notice.applyEnd)}`],
+    ['당첨자 발표', formatDate(notice.winnerDate)],
+  ];
+
+  return (
+    <View style={{ flex: 1, backgroundColor: t.background }}>
+      <Stack.Screen options={{ title: notice.type }} />
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 110 + insets.bottom }]}>
+        <View style={styles.badges}>
+          <StatusBadge status={status} />
+          <Tag label={notice.type} />
+          <Text style={[styles.dday, { color: t.primary }]}>{dDayLabel(notice.applyStart, notice.applyEnd)}</Text>
+        </View>
+        <Text style={[styles.title, { color: t.text }]}>{notice.title}</Text>
+        <Text style={[styles.summary, { color: t.textSecondary }]}>{notice.summary}</Text>
+
+        <Card style={styles.card}>
+          <SectionTitle>단지 정보</SectionTitle>
+          {rows.map(([k, v]) => (
+            <InfoRow key={k} label={k} value={v} />
+          ))}
+        </Card>
+
+        <Card style={styles.card}>
+          <SectionTitle>일정</SectionTitle>
+          {schedule.map(([k, v]) => (
+            <InfoRow key={k} label={k} value={v} />
+          ))}
+          {saved ? (
+            <Text style={[styles.hint, { color: hasReminder(notice.id) ? t.open : t.textSecondary }]}>
+              {hasReminder(notice.id) ? '🔔 마감 전날 오전 9시에 알림이 예약되어 있어요' : '🔕 이 공고는 알림이 예약되지 않았어요'}
+            </Text>
+          ) : null}
+        </Card>
+
+        <Card style={styles.card}>
+          <SectionTitle>공급 대상</SectionTitle>
+          <View style={styles.targets}>
+            {notice.targets.map((x) => (
+              <Tag key={x} label={x} />
+            ))}
+          </View>
+        </Card>
+
+        <Text style={[styles.hint, { color: t.textSecondary }]}>
+          ※ 샘플 데이터입니다. 실제 신청 전 반드시 원문 공고를 확인하세요.
+        </Text>
+      </ScrollView>
+
+      <View style={[styles.bottomBar, { backgroundColor: t.card, borderTopColor: t.border, paddingBottom: insets.bottom + 12 }]}>
+        <Pressable
+          onPress={async () => toast.show(await toggle(notice))}
+          style={[styles.favBtn, { borderColor: saved ? t.danger : t.border }]}
+          accessibilityLabel={saved ? '관심공고 해제' : '관심공고 저장'}>
+          <Ionicons name={saved ? 'heart' : 'heart-outline'} size={24} color={saved ? t.danger : t.textSecondary} />
+        </Pressable>
+        <Pressable
+          onPress={() => WebBrowser.openBrowserAsync(notice.url)}
+          style={({ pressed }) => [styles.applyBtn, { backgroundColor: t.primary, opacity: pressed ? 0.85 : 1 }]}>
+          <Text style={styles.applyText}>원문 공고 · 청약센터 바로가기</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+function InfoRow({ label, value }: { label: string; value: string }) {
+  const t = useTheme();
+  return (
+    <View style={styles.row}>
+      <Text style={[styles.rowLabel, { color: t.textSecondary }]}>{label}</Text>
+      <Text style={[styles.rowValue, { color: t.text }]}>{value}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { padding: Spacing.lg, gap: Spacing.md },
+  badges: { flexDirection: 'row', gap: 6, alignItems: 'center' },
+  dday: { fontSize: 13, fontWeight: '800', marginLeft: 'auto' },
+  title: { fontSize: 22, fontWeight: '800', lineHeight: 30 },
+  summary: { fontSize: 15, lineHeight: 22 },
+  card: { gap: 10 },
+  row: { flexDirection: 'row', gap: Spacing.md },
+  rowLabel: { width: 84, fontSize: 14 },
+  rowValue: { flex: 1, fontSize: 14, fontWeight: '600' },
+  targets: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  hint: { fontSize: 12, lineHeight: 18 },
+  bottomBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    flexDirection: 'row',
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  favBtn: { width: 52, height: 52, borderRadius: Radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  applyBtn: { flex: 1, height: 52, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center' },
+  applyText: { color: '#fff', fontSize: 16, fontWeight: '800' },
+});

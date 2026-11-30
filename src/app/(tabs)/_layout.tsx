@@ -1,0 +1,44 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Tabs } from 'expo-router/js-tabs';
+import type { ComponentProps } from 'react';
+import type { ColorValue } from 'react-native';
+
+import { useTheme } from '@/hooks/use-theme';
+
+type IconName = ComponentProps<typeof Ionicons>['name'];
+
+function icon(name: IconName, activeName: IconName) {
+  function TabIcon({ color, focused, size }: { color: ColorValue; focused: boolean; size: number }) {
+    return <Ionicons name={focused ? activeName : name} color={color as string} size={size} />;
+  }
+  return TabIcon;
+}
+
+export default function TabLayout() {
+  const t = useTheme();
+  return (
+    <Tabs
+      screenOptions={{
+        tabBarActiveTintColor: t.primary,
+        tabBarInactiveTintColor: t.textSecondary,
+        headerTitleStyle: { fontWeight: '800' },
+      }}>
+      <Tabs.Screen
+        name="index"
+        options={{ title: '모집공고', tabBarIcon: icon('document-text-outline', 'document-text') }}
+      />
+      <Tabs.Screen
+        name="map"
+        options={{ title: '지도', tabBarIcon: icon('map-outline', 'map'), headerShown: false }}
+      />
+      <Tabs.Screen
+        name="check"
+        options={{ title: '자격진단', tabBarIcon: icon('checkmark-circle-outline', 'checkmark-circle') }}
+      />
+      <Tabs.Screen
+        name="favorites"
+        options={{ title: '관심공고', tabBarIcon: icon('heart-outline', 'heart') }}
+      />
+    </Tabs>
+  );
+}
