@@ -20,16 +20,18 @@ export function NoticeMap({ notices }: { notices: Notice[] }) {
 
   return (
     <MapView style={StyleSheet.absoluteFill} initialRegion={KOREA_REGION} showsUserLocation={false}>
-      {notices.map((n) => (
-        <Marker
-          key={n.id}
-          coordinate={{ latitude: n.latitude, longitude: n.longitude }}
-          title={n.title.replace('[샘플] ', '')}
-          description={`${n.type} · ${n.units}호 · 눌러서 상세보기`}
-          pinColor={pinColor[getStatus(n.applyStart, n.applyEnd)]}
-          onCalloutPress={() => router.push({ pathname: '/notice/[id]', params: { id: n.id } })}
-        />
-      ))}
+      {notices.map((n) =>
+        n.latitude === undefined || n.longitude === undefined ? null : (
+          <Marker
+            key={n.id}
+            coordinate={{ latitude: n.latitude, longitude: n.longitude }}
+            title={n.title.replace('[샘플] ', '')}
+            description={`${n.type}${n.units ? ` · ${n.units}호` : ''} · 눌러서 상세보기`}
+            pinColor={pinColor[getStatus(n.applyStart, n.applyEnd)]}
+            onCalloutPress={() => router.push({ pathname: '/notice/[id]', params: { id: n.id } })}
+          />
+        ),
+      )}
     </MapView>
   );
 }

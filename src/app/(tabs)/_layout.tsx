@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';
-import type { ColorValue } from 'react-native';
+import { Pressable, type ColorValue } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
 
@@ -25,20 +26,26 @@ export default function TabLayout() {
       }}>
       <Tabs.Screen
         name="index"
-        options={{ title: '모집공고', tabBarIcon: icon('document-text-outline', 'document-text') }}
+        options={{
+          title: '모집공고',
+          tabBarIcon: icon('document-text-outline', 'document-text'),
+          headerRight: () => (
+            <Pressable
+              onPress={() => router.push('/alerts')}
+              hitSlop={10}
+              style={{ marginRight: 16 }}
+              accessibilityLabel="새 공고 알림 설정">
+              <Ionicons name="notifications-outline" size={22} color={t.text} />
+            </Pressable>
+          ),
+        }}
       />
-      <Tabs.Screen
-        name="map"
-        options={{ title: '지도', tabBarIcon: icon('map-outline', 'map'), headerShown: false }}
-      />
+      <Tabs.Screen name="map" options={{ title: '지도', tabBarIcon: icon('map-outline', 'map'), headerShown: false }} />
       <Tabs.Screen
         name="check"
         options={{ title: '자격진단', tabBarIcon: icon('checkmark-circle-outline', 'checkmark-circle') }}
       />
-      <Tabs.Screen
-        name="favorites"
-        options={{ title: '관심공고', tabBarIcon: icon('heart-outline', 'heart') }}
-      />
+      <Tabs.Screen name="favorites" options={{ title: '관심공고', tabBarIcon: icon('heart-outline', 'heart') }} />
     </Tabs>
   );
 }

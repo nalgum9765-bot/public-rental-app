@@ -2,7 +2,7 @@
 
 LH·SH·GH 등 공공임대주택 모집공고를 모아 보고, 자격을 자가진단하고, 관심공고 마감 알림을 받는 Expo(React Native) 앱입니다.
 
-> ⚠️ 현재는 **샘플 데이터**로 동작합니다. 공고·금액·자격 기준값은 모두 예시이며 실제 공고가 아닙니다.
+> ⚠️ API 설정 전에는 **샘플 데이터**로 동작합니다. 샘플 공고·금액과 자격 기준값은 예시이며 실제가 아닙니다.
 
 ## 주요 기능
 
@@ -12,6 +12,7 @@ LH·SH·GH 등 공공임대주택 모집공고를 모아 보고, 자격을 자�
 | 지도 | 단지 위치를 지도에 핀으로 표시 (상태별 색상), 말풍선 탭 → 상세 |
 | 자격진단 | 나이·가구원수·소득·자산·자동차·혼인·무주택 여부로 영구/국민/행복/통합공공/매입임대 자격 판정 + 맞는 공고 추천 |
 | 관심공고 | ♡ 저장(기기에 보관), 저장 시 **마감 전날 오전 9시 로컬 알림** 자동 예약 |
+| 새 공고 알림 | 관심 지역·유형을 고르면 새 공고가 올라올 때 알림 (앱 실행·새로고침·백그라운드 주기 확인) |
 
 ## 실행
 
@@ -22,6 +23,41 @@ npx expo start      # QR 코드를 휴대폰의 Expo Go 앱으로 스캔
 
 - 지도(`react-native-maps`)와 알림(`expo-notifications`)은 휴대폰에서 확인하세요. 웹(`npm run web`)에서는 지도 대신 목록이 보이고 알림은 꺼집니다.
 - Android 스토어 빌드 시 Google Maps API 키가 필요합니다 (`app.json` → `android.config.googleMaps.apiKey`).
+
+## 실제 데이터 연동 (LH 공고 API)
+
+```
+앱 ──▶ /api/notices (Expo Router API 라우트, 인증키 보관) ──▶ 공공데이터포털 LH API
+```
+
+인증키를 앱에 넣으면 누구나 꺼내 쓸 수 있어서, 키는 서버(API 라우트)에만 둡니다.
+
+1. [공공데이터포털](https://www.data.go.kr)에서 **'한국토지주택공사_분양임대공고문 조회 서비스'** 활용신청 → 인증키(Encoding) 발급 (승인까지 보통 1~2시간)
+2. `.env.example` 을 `.env` 로 복사하고 `DATA_GO_KR_SERVICE_KEY` 입력
+3. **응답 형식 확인 (중요)**: `DATA_GO_KR_SERVICE_KEY=<키> npm run check:lh`
+   - `src/lib/lh.ts` 의 요청 파라미터·응답 필드명은 공개 예제를 바탕으로 작성했고 **실제 키로 검증하지 못했습니다.** 출력된 필드명이 다르면 `lh.ts` 와 `tests/fixtures/lh-response.json` 을 고치고 `npm test` 로 확인하세요.
+4. `.env` 에 `EXPO_PUBLIC_API_BASE_URL` 설정 → `npx expo start` (개발 서버가 `/api/notices` 도 같이 띄움)
+5. 배포: `npx eas-cli@latest deploy` (EAS Hosting) 후 대시보드에 `DATA_GO_KR_SERVICE_KEY` 등록, 앱의 `EXPO_PUBLIC_API_BASE_URL` 을 배포 주소로 변경
+
+API 호출이 실패하면 앱은 자동으로 샘플 데이터를 보여주고 상단에 안내를 띄웁니다.
+
+**목록 API의 한계**: 접수 시작일, 임대료, 공급대상, 좌표가 없습니다. 그래서 실제 공고는 공고일을 시작일로 쓰고, 지도에는 나오지 않으며, 상세 화면에 '원문 확인' 안내가 표시됩니다. 지도에 띄우려면 공고 상세 API + 주소→좌표 변환(카카오/네이버 지오코딩 등)을 추가해야 합니다.
+
+## 새 공고 알림의 동작 방식
+
+- 공고를 불러올 때마다 이전에 본 공고 ID와 비교 → 관심 조건에 맞는 새 공고가 있으면 로컬 알림
+- 알림을 켜는 순간의 공고는 '이미 본 것'으로 처리 (기존 공고로 알림이 쏟아지지 않게)
+- 백그라운드 확인(`expo-background-task`)은 **개발 빌드/스토어 앱에서만** 동작하고 Expo Go에서는 안 됩니다. 실행 주기는 OS가 정합니다 (iOS는 하루 몇 번 수준일 수 있음)
+- 확실한 실시간 알림이 필요하면 다음 단계로 서버에서 주기적으로 확인 후 푸시 알림(Expo Push) 보내는 구조를 권장합니다
+
+## 개발 명령어
+
+```bash
+npm test            # LH 응답 변환·새 공고 판정 테스트
+npm run typecheck
+npm run lint
+npm run check:lh    # 실제 LH API 응답 확인 (키 필요)
+```
 
 ## 폴더 구조
 
@@ -34,7 +70,12 @@ src/
     (tabs)/favorites.tsx  # 관심공고
     notice/[id].tsx       # 공고 상세
   data/notices.ts         # 샘플 공고 데이터
-  data/api.ts             # 데이터 소스 (← 실제 API 연동 시 여기만 교체)
+  data/api.ts             # 데이터 소스 (API 서버 → 실패 시 샘플)
+  app/api/notices+api.ts  # 서버 API 라우트 (LH API 프록시, 인증키 보관)
+  app/alerts.tsx          # 새 공고 알림 설정
+  lib/lh.ts               # LH 응답 → 앱 공고 변환
+  lib/new-notice-alerts.ts, lib/alert-match.ts  # 새 공고 판정·알림
+  lib/background.ts       # 백그라운드 주기 확인
   lib/eligibility.ts      # 자격 판정 규칙·기준값
   lib/notifications.ts    # 마감 알림 예약
   context/favorites.tsx   # 관심공고 저장 (AsyncStorage)
@@ -42,6 +83,6 @@ src/
 
 ## 다음 단계
 
-1. **실제 데이터 연동** — [공공데이터포털](https://www.data.go.kr)에서 LH 분양임대공고 API 등 활용신청 → `src/data/api.ts`의 `fetchNotices()` 교체. 인증키는 앱에 넣지 말고 서버(프록시)를 거쳐 호출 권장. 지도용 좌표는 주소 → 좌표 변환(지오코딩)이 필요합니다.
+1. **API 키 발급 후 응답 형식 검증** (위 '실제 데이터 연동' 3번)
 2. **자격 기준 갱신** — `src/lib/eligibility.ts`의 `BASE_INCOME_100`, `LIMITS`를 최신 고시 기준으로 업데이트.
-3. 새 공고 푸시 알림(관심 지역·유형 구독), 공고 PDF 요약 등.
+3. SH·GH 공고 추가, 지도용 지오코딩, 서버 푸시 알림, 공고 PDF 요약 등.

@@ -1,28 +1,25 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { NoticeMap } from '@/components/notice-map';
 import { Chip } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
-import { fetchNotices } from '@/data/api';
-import type { Notice } from '@/data/notices';
+import { useNotices } from '@/context/notices';
 import { useTheme } from '@/hooks/use-theme';
 import { STATUS_LABEL, getStatus, type NoticeStatus } from '@/lib/date';
 
 export default function MapScreen() {
   const t = useTheme();
-  const [notices, setNotices] = useState<Notice[]>([]);
+  const { notices } = useNotices();
   const [status, setStatus] = useState<NoticeStatus | null>('open');
-
-  useEffect(() => {
-    fetchNotices().then(setNotices);
-  }, []);
 
   const visible = useMemo(
     () => notices.filter((n) => !status || getStatus(n.applyStart, n.applyEnd) === status),
     [notices, status],
   );
+
+  const noCoords = visible.filter((n) => n.latitude === undefined).length;
 
   return (
     <View style={[styles.container, { backgroundColor: t.background }]}>
@@ -42,7 +39,9 @@ export default function MapScreen() {
         </ScrollView>
         <View style={[styles.legend, { backgroundColor: t.card }]}>
           <Text style={[styles.legendText, { color: t.textSecondary }]}>
-            핀을 누르면 단지 정보, 말풍선을 누르면 상세 공고로 이동해요
+            {noCoords > 0
+              ? `위치 정보가 없는 공고 ${noCoords}건은 목록에서 확인하세요`
+              : '핀을 누르면 단지 정보, 말풍선을 누르면 상세 공고로 이동해요'}
           </Text>
         </View>
       </SafeAreaView>

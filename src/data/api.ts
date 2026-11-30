@@ -1,18 +1,40 @@
 import { SAMPLE_NOTICES, type Notice } from '@/data/notices';
 
-/**
- * 공고 데이터 소스.
- *
- * 지금은 샘플 데이터를 돌려줍니다. 실제 API로 바꿀 때는 이 함수만 교체하면
- * 화면 코드는 그대로 쓸 수 있습니다. 예)
- *   const res = await fetch(`https://apis.data.go.kr/B552555/lhLeaseNoticeInfo1/...&serviceKey=${KEY}`);
- *   return (await res.json()).map(toNotice);
- * 인증키는 앱에 직접 넣지 말고 자체 서버(프록시)를 거쳐 호출하는 것을 권장합니다.
- */
-export async function fetchNotices(): Promise<Notice[]> {
-  return SAMPLE_NOTICES;
-}
+export type NoticeSource = 'api' | 'sample' | 'sample-fallback';
 
-export function getNoticeById(id: string): Notice | undefined {
-  return SAMPLE_NOTICES.find((n) => n.id === id);
+export type NoticeResult = {
+  notices: Notice[];
+  source: NoticeSource;
+  error?: string;
+};
+
+/**
+ * 공고 API 서버 주소. 설정 방법은 README '실제 데이터 연동' 참고.
+ * - 비어 있으면 샘플 데이터 사용
+ * - 웹에서 같은 서버로 배포했다면 '/' 만 넣어도 됨
+ */
+const API_BASE = process.env.EXPO_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
+
+const TIMEOUT_MS = 10000;
+
+export async function fetchNotices(): Promise<NoticeResult> {
+  if (API_BASE === undefined) {
+    return { notices: SAMPLE_NOTICES, source: 'sample' };
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(`${API_BASE}/api/notices`, { signal: controller.signal, cache: 'no-store' });
+    const body = (await res.json()) as { notices?: Notice[]; error?: string };
+    if (!res.ok || !Array.isArray(body.notices)) {
+      throw new Error(body.error ?? `HTTP ${res.status}`);
+    }
+    return { notices: body.notices, source: 'api' };
+  } catch (e) {
+    // 네트워크·키 문제여도 앱은 계속 쓸 수 있게 샘플로 대체
+    return { notices: SAMPLE_NOTICES, source: 'sample-fallback', error: String(e) };
+  } finally {
+    clearTimeout(timer);
+  }
 }

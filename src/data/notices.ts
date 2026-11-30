@@ -3,8 +3,7 @@
  *
  * ⚠️ 실제 공고가 아닌 화면 개발용 가상 데이터입니다. 단지명·금액·일정은 모두 예시이며,
  * 날짜는 앱 실행일 기준 상대값으로 만들어 항상 '접수중/예정/마감'이 섞여 보이도록 했습니다.
- * 실제 서비스에서는 src/data/api.ts 의 fetchNotices()를 공공데이터포털(LH 분양임대공고 등)
- * API 호출로 교체하세요.
+ * 실제 API 설정(.env)이 없거나 호출에 실패하면 src/data/api.ts 가 이 데이터를 사용합니다.
  */
 import { daysFromToday } from '@/lib/date';
 
@@ -27,21 +26,24 @@ export type Notice = {
   title: string;
   provider: string; // 공급기관 (LH, SH, GH 등)
   type: HousingType;
-  region: Region;
+  region: Region | '기타';
   address: string;
-  latitude: number;
-  longitude: number;
-  units: number; // 모집 호수
-  areas: string; // 전용면적
-  deposit: [number, number]; // 임대보증금 범위 (만원)
-  rent: [number, number]; // 월 임대료 범위 (만원)
   announceDate: string;
   applyStart: string;
   applyEnd: string;
-  winnerDate: string;
   targets: string[]; // 공급대상
-  summary: string;
   url: string; // 원문 공고 링크
+  // ↓ 공고 목록 API에는 없고 상세 공고문에만 있는 정보 → 없을 수 있음
+  latitude?: number;
+  longitude?: number;
+  units?: number; // 모집 호수
+  areas?: string; // 전용면적
+  deposit?: [number, number]; // 임대보증금 범위 (만원)
+  rent?: [number, number]; // 월 임대료 범위 (만원)
+  winnerDate?: string;
+  summary?: string;
+  /** API 원본의 유형명 (예: '행복주택(신혼희망)') */
+  rawType?: string;
 };
 
 const LH_URL = 'https://apply.lh.or.kr';

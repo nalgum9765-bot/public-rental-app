@@ -9,13 +9,14 @@ import {
   scheduleDeadlineReminder,
 } from '@/lib/notifications';
 
-const STORAGE_KEY = 'favorites:v1';
+const STORAGE_KEY = 'favorites:v2';
 
-/** noticeId → 예약된 알림 id (알림이 없으면 null) */
-type FavoriteMap = Record<string, string | null>;
+/** noticeId → 저장 당시 공고 + 예약된 알림 id (API 목록에서 사라져도 보이도록 공고를 함께 저장) */
+type FavoriteMap = Record<string, { notice: Notice; reminderId: string | null }>;
 
 type FavoritesContextValue = {
   ids: string[];
+  saved: Notice[];
   isFavorite: (id: string) => boolean;
   hasReminder: (id: string) => boolean;
   /** 저장/해제 토글. 저장 시 마감 알림 예약을 시도하고 결과 메시지를 돌려줌 */
@@ -41,7 +42,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   const toggle = useCallback(
     async (notice: Notice) => {
       if (notice.id in map) {
-        const reminderId = map[notice.id];
+        const reminderId = map[notice.id].reminderId;
         if (reminderId) await cancelReminder(reminderId).catch(() => {});
         const { [notice.id]: _removed, ...rest } = map;
         persist(rest);
@@ -62,7 +63,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
       } catch {
         // 알림 실패해도 저장은 유지
       }
-      persist({ ...map, [notice.id]: reminderId });
+      persist({ ...map, [notice.id]: { notice, reminderId } });
       return message;
     },
     [map, persist],
@@ -71,8 +72,9 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   const value = useMemo<FavoritesContextValue>(
     () => ({
       ids: Object.keys(map),
+      saved: Object.values(map).map((f) => f.notice),
       isFavorite: (id) => id in map,
-      hasReminder: (id) => Boolean(map[id]),
+      hasReminder: (id) => Boolean(map[id]?.reminderId),
       toggle,
     }),
     [map, toggle],

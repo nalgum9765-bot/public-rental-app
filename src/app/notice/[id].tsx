@@ -9,7 +9,7 @@ import { Card, EmptyState, SectionTitle, StatusBadge, Tag } from '@/components/u
 import { Radius, Spacing } from '@/constants/theme';
 import { useFavorites } from '@/context/favorites';
 import { useToast } from '@/context/toast';
-import { getNoticeById } from '@/data/api';
+import { useNotices } from '@/context/notices';
 import { useTheme } from '@/hooks/use-theme';
 import { dDayLabel, formatDate, getStatus } from '@/lib/date';
 
@@ -17,29 +17,36 @@ export default function NoticeDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const { isFavorite, hasReminder, toggle } = useFavorites();
+  const { isFavorite, hasReminder, toggle, saved: savedList } = useFavorites();
+  const { getById } = useNotices();
   const toast = useToast();
-  const notice = getNoticeById(id);
+  const notice = getById(id) ?? savedList.find((n) => n.id === id);
 
   if (!notice) return <EmptyState title="공고를 찾을 수 없어요" />;
 
   const status = getStatus(notice.applyStart, notice.applyEnd);
   const saved = isFavorite(notice.id);
 
-  const rows: [string, string][] = [
-    ['공급기관', notice.provider],
-    ['위치', notice.address],
-    ['모집 호수', `${notice.units.toLocaleString()}호`],
-    ['전용면적', notice.areas],
-    ['임대보증금', formatMoney(notice.deposit)],
-    ['월 임대료', notice.rent[1] === 0 ? '없음 (전세형)' : formatMoney(notice.rent)],
-  ];
+  const isSample = !notice.id.startsWith('lh-');
+  const { units, areas, deposit, rent, winnerDate } = notice;
 
-  const schedule: [string, string][] = [
+  const rows = [
+    ['공급기관', notice.provider],
+    ['유형', notice.rawType ?? notice.type],
+    ['위치', notice.address],
+    units ? ['모집 호수', `${units.toLocaleString()}호`] : null,
+    areas ? ['전용면적', areas] : null,
+    deposit ? ['임대보증금', formatMoney(deposit)] : null,
+    rent ? ['월 임대료', rent[1] === 0 ? '없음 (전세형)' : formatMoney(rent)] : null,
+  ].filter((r): r is [string, string] => r !== null);
+
+  const schedule = [
     ['공고일', formatDate(notice.announceDate)],
-    ['접수기간', `${formatDate(notice.applyStart)} ~ ${formatDate(notice.applyEnd)}`],
-    ['당첨자 발표', formatDate(notice.winnerDate)],
-  ];
+    isSample
+      ? ['접수기간', `${formatDate(notice.applyStart)} ~ ${formatDate(notice.applyEnd)}`]
+      : ['접수 마감', formatDate(notice.applyEnd)],
+    winnerDate ? ['당첨자 발표', formatDate(winnerDate)] : null,
+  ].filter((r): r is [string, string] => r !== null);
 
   return (
     <View style={{ flex: 1, backgroundColor: t.background }}>
@@ -51,7 +58,7 @@ export default function NoticeDetailScreen() {
           <Text style={[styles.dday, { color: t.primary }]}>{dDayLabel(notice.applyStart, notice.applyEnd)}</Text>
         </View>
         <Text style={[styles.title, { color: t.text }]}>{notice.title}</Text>
-        <Text style={[styles.summary, { color: t.textSecondary }]}>{notice.summary}</Text>
+        {notice.summary ? <Text style={[styles.summary, { color: t.textSecondary }]}>{notice.summary}</Text> : null}
 
         <Card style={styles.card}>
           <SectionTitle>단지 정보</SectionTitle>
@@ -67,26 +74,36 @@ export default function NoticeDetailScreen() {
           ))}
           {saved ? (
             <Text style={[styles.hint, { color: hasReminder(notice.id) ? t.open : t.textSecondary }]}>
-              {hasReminder(notice.id) ? '🔔 마감 전날 오전 9시에 알림이 예약되어 있어요' : '🔕 이 공고는 알림이 예약되지 않았어요'}
+              {hasReminder(notice.id)
+                ? '🔔 마감 전날 오전 9시에 알림이 예약되어 있어요'
+                : '🔕 이 공고는 알림이 예약되지 않았어요'}
             </Text>
           ) : null}
         </Card>
 
-        <Card style={styles.card}>
-          <SectionTitle>공급 대상</SectionTitle>
-          <View style={styles.targets}>
-            {notice.targets.map((x) => (
-              <Tag key={x} label={x} />
-            ))}
-          </View>
-        </Card>
+        {notice.targets.length > 0 ? (
+          <Card style={styles.card}>
+            <SectionTitle>공급 대상</SectionTitle>
+            <View style={styles.targets}>
+              {notice.targets.map((x) => (
+                <Tag key={x} label={x} />
+              ))}
+            </View>
+          </Card>
+        ) : null}
 
         <Text style={[styles.hint, { color: t.textSecondary }]}>
-          ※ 샘플 데이터입니다. 실제 신청 전 반드시 원문 공고를 확인하세요.
+          {isSample
+            ? '※ 샘플 데이터입니다. 실제 신청 전 반드시 원문 공고를 확인하세요.'
+            : '※ 공고 목록 API에는 접수 시작일·임대료·공급대상이 없어요. 원문 공고에서 확인하세요.'}
         </Text>
       </ScrollView>
 
-      <View style={[styles.bottomBar, { backgroundColor: t.card, borderTopColor: t.border, paddingBottom: insets.bottom + 12 }]}>
+      <View
+        style={[
+          styles.bottomBar,
+          { backgroundColor: t.card, borderTopColor: t.border, paddingBottom: insets.bottom + 12 },
+        ]}>
         <Pressable
           onPress={async () => toast.show(await toggle(notice))}
           style={[styles.favBtn, { borderColor: saved ? t.danger : t.border }]}
@@ -136,7 +153,14 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  favBtn: { width: 52, height: 52, borderRadius: Radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  favBtn: {
+    width: 52,
+    height: 52,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   applyBtn: { flex: 1, height: 52, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center' },
   applyText: { color: '#fff', fontSize: 16, fontWeight: '800' },
 });

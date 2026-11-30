@@ -1,0 +1,39 @@
+/**
+ * GET /api/notices — 공공데이터포털 인증키를 서버에만 두고 LH 공고를 대신 가져오는 프록시.
+ *
+ * 서버 환경변수 DATA_GO_KR_SERVICE_KEY 가 필요합니다 (.env 또는 EAS Hosting 환경변수).
+ * EXPO_PUBLIC_ 접두사를 붙이지 마세요 — 붙이면 앱 번들에 키가 포함됩니다.
+ */
+import { buildLhUrl, parseLhResponse } from '@/lib/lh';
+
+const CACHE_SECONDS = 600;
+
+export async function GET() {
+  const key = process.env.DATA_GO_KR_SERVICE_KEY;
+  if (!key) {
+    return Response.json({ error: 'DATA_GO_KR_SERVICE_KEY 가 설정되지 않았습니다.' }, { status: 503 });
+  }
+
+  try {
+    // LH_API_URL: 테스트용 모의 서버 주소 (보통은 비워 둠)
+    const res = await fetch(buildLhUrl(key, { endpoint: process.env.LH_API_URL || undefined }));
+    const text = await res.text();
+    if (!res.ok) {
+      return Response.json({ error: `LH API 오류 (HTTP ${res.status})`, detail: text.slice(0, 300) }, { status: 502 });
+    }
+    let body: unknown;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      // 키 오류 등은 XML 로 오는 경우가 있음
+      return Response.json({ error: 'LH API 응답이 JSON 이 아닙니다.', detail: text.slice(0, 300) }, { status: 502 });
+    }
+    return Response.json(
+      { notices: parseLhResponse(body), fetchedAt: new Date().toISOString() },
+      // CDN 에만 캐시 (브라우저 캐시는 새로고침·새 공고 확인을 막으므로 사용하지 않음)
+      { headers: { 'Cache-Control': `public, max-age=0, s-maxage=${CACHE_SECONDS}` } },
+    );
+  } catch (e) {
+    return Response.json({ error: 'LH API 호출 실패', detail: String(e) }, { status: 502 });
+  }
+}

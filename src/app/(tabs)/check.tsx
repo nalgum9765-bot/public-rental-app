@@ -1,10 +1,19 @@
 import { useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 
 import { NoticeCard } from '@/components/notice-card';
 import { Card, Chip, SectionTitle } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
-import { SAMPLE_NOTICES } from '@/data/notices';
+import { useNotices } from '@/context/notices';
 import { useTheme } from '@/hooks/use-theme';
 import { getStatus } from '@/lib/date';
 import {
@@ -45,6 +54,7 @@ export default function CheckScreen() {
     isRecipient: false,
   });
   const [results, setResults] = useState<EligibilityResult[] | null>(null);
+  const { notices } = useNotices();
 
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
@@ -66,10 +76,8 @@ export default function CheckScreen() {
   const matching = useMemo(() => {
     if (!results) return [];
     const ok = new Set(results.filter((r) => r.verdict !== 'ineligible').map((r) => r.type));
-    return SAMPLE_NOTICES.filter(
-      (n) => ok.has(n.type) && getStatus(n.applyStart, n.applyEnd) !== 'closed',
-    );
-  }, [results]);
+    return notices.filter((n) => ok.has(n.type) && getStatus(n.applyStart, n.applyEnd) !== 'closed');
+  }, [results, notices]);
 
   const verdictColor = (v: Verdict) =>
     v === 'eligible' ? [t.openSoft, t.open] : v === 'maybe' ? [t.upcomingSoft, t.upcoming] : [t.closedSoft, t.closed];
@@ -114,7 +122,12 @@ export default function CheckScreen() {
         <Field label="혼인 상태">
           <View style={styles.wrapRow}>
             {MARITAL.map((m) => (
-              <Chip key={m.value} label={m.label} selected={form.marital === m.value} onPress={() => set('marital', m.value)} />
+              <Chip
+                key={m.value}
+                label={m.label}
+                selected={form.marital === m.value}
+                onPress={() => set('marital', m.value)}
+              />
             ))}
           </View>
         </Field>
@@ -238,7 +251,14 @@ const styles = StyleSheet.create({
   },
   input: { flex: 1, fontSize: 16, height: '100%' },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: Spacing.lg },
-  stepBtn: { width: 40, height: 40, borderWidth: 1, borderRadius: Radius.sm, alignItems: 'center', justifyContent: 'center' },
+  stepBtn: {
+    width: 40,
+    height: 40,
+    borderWidth: 1,
+    borderRadius: Radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   stepBtnText: { fontSize: 20, fontWeight: '700' },
   stepValue: { fontSize: 17, fontWeight: '700', minWidth: 36, textAlign: 'center' },
   wrapRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

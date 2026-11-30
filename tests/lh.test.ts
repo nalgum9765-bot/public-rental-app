@@ -1,0 +1,83 @@
+/// <reference types="node" />
+/**
+ * LH 응답 변환·새 공고 판정 테스트.
+ * 주의: fixtures/lh-response.json 은 공개 예제를 바탕으로 '예상한' 응답 형태입니다.
+ * 실제 키로 `npm run check:lh` 를 돌려 형태가 다르면 fixture 와 src/lib/lh.ts 를 함께 고치세요.
+ */
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+import { findNewMatches, describeAlert } from '@/lib/alert-match';
+import { daysFromToday } from '@/lib/date';
+import { buildLhUrl, normalizeDate, parseLhResponse, toHousingType, toRegion } from '@/lib/lh';
+
+function fixture() {
+  const raw = readFileSync(new URL('./fixtures/lh-response.json', import.meta.url), 'utf8')
+    .replaceAll('__START__', daysFromToday(-1).replaceAll('-', '.'))
+    .replaceAll('__END__', daysFromToday(7).replaceAll('-', '.'));
+  return JSON.parse(raw);
+}
+
+test('날짜 형식 정규화', () => {
+  assert.equal(normalizeDate('2026.12.01'), '2026-12-01');
+  assert.equal(normalizeDate('20261201'), '2026-12-01');
+  assert.equal(normalizeDate('2026-12-01'), '2026-12-01');
+  assert.equal(normalizeDate(''), null);
+  assert.equal(normalizeDate(undefined), null);
+});
+
+test('유형·지역 매핑', () => {
+  assert.equal(toHousingType('행복주택'), '행복주택');
+  assert.equal(toHousingType('청년매입임대'), '매입임대');
+  assert.equal(toHousingType('장기전세'), '장기전세');
+  assert.equal(toHousingType('신혼부부전세임대'), '전세임대');
+  assert.equal(toHousingType('통합공공임대'), '통합공공임대');
+  assert.equal(toHousingType('공공분양'), null);
+  assert.equal(toRegion('서울특별시'), '서울');
+  assert.equal(toRegion('경기도'), '경기');
+  assert.equal(toRegion('강원특별자치도'), '기타');
+});
+
+test('응답 → 공고 변환 (분양·날짜 누락은 제외)', () => {
+  const notices = parseLhResponse(fixture());
+  assert.equal(notices.length, 2);
+  const [a, b] = notices;
+  assert.equal(a.id, 'lh-2015122300019001');
+  assert.equal(a.type, '행복주택');
+  assert.equal(a.region, '경기');
+  assert.equal(a.applyEnd, daysFromToday(7));
+  assert.equal(a.url, 'https://apply.lh.or.kr/test1');
+  assert.equal(b.type, '매입임대');
+  assert.equal(b.rawType, '청년매입임대');
+});
+
+test('이상한 응답도 예외 없이 빈 목록', () => {
+  assert.deepEqual(parseLhResponse(null), []);
+  assert.deepEqual(parseLhResponse({ error: 'x' }), []);
+  assert.deepEqual(parseLhResponse([{ dsList: 'nope' }]), []);
+});
+
+test('요청 URL', () => {
+  const url = buildLhUrl('KEY%2B1', { endpoint: 'http://mock/lh' });
+  assert.ok(url.startsWith('http://mock/lh?serviceKey=KEY%2B1&'), 'Encoding 키는 다시 인코딩하지 않음');
+  assert.match(url, /UPP_AIS_TP_CD=06/);
+  assert.match(url, /PAN_NT_ST_DT=\d{4}\.\d{2}\.\d{2}/);
+});
+
+test('새 공고 판정: 본 적 없는 + 조건 일치만', () => {
+  const notices = parseLhResponse(fixture());
+  const all = { regions: [], types: [] };
+  assert.equal(findNewMatches(notices, [], all).length, 2);
+  assert.equal(findNewMatches(notices, ['lh-2015122300019001'], all).length, 1);
+  assert.equal(findNewMatches(notices, [], { regions: ['서울'], types: [] }).length, 1);
+  assert.equal(findNewMatches(notices, [], { regions: [], types: ['국민임대'] }).length, 0);
+  const closed = { ...notices[0], id: 'old', applyStart: daysFromToday(-10), applyEnd: daysFromToday(-2) };
+  assert.equal(findNewMatches([closed], [], all).length, 0, '마감된 공고는 알리지 않음');
+});
+
+test('알림 문구', () => {
+  const notices = parseLhResponse(fixture());
+  assert.equal(describeAlert(notices.slice(0, 1)).body, '경기 · 행복주택 — [테스트] 수원당수 행복주택 입주자 모집');
+  assert.equal(describeAlert(notices).title, '새 임대주택 공고 2건 🏠');
+});

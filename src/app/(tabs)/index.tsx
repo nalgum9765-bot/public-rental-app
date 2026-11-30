@@ -1,11 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { FlatList, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { useNotices } from '@/context/notices';
+import { useToast } from '@/context/toast';
 
 import { NoticeCard } from '@/components/notice-card';
 import { Chip, EmptyState } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
-import { fetchNotices } from '@/data/api';
 import { HOUSING_TYPES, REGIONS, type HousingType, type Notice, type Region } from '@/data/notices';
 import { useTheme } from '@/hooks/use-theme';
 import { STATUS_LABEL, getStatus, parseDate, type NoticeStatus } from '@/lib/date';
@@ -26,15 +28,12 @@ function sortNotices(list: Notice[]): Notice[] {
 
 export default function NoticesScreen() {
   const t = useTheme();
-  const [notices, setNotices] = useState<Notice[]>([]);
+  const { notices, source, loading, refresh } = useNotices();
+  const toast = useToast();
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<NoticeStatus | null>(null);
   const [region, setRegion] = useState<Region | null>(null);
   const [type, setType] = useState<HousingType | null>(null);
-
-  useEffect(() => {
-    fetchNotices().then(setNotices);
-  }, []);
 
   const filtered = useMemo(() => {
     const q = query.trim();
@@ -66,10 +65,25 @@ export default function NoticesScreen() {
         />
       </View>
 
+      {source && source !== 'api' ? (
+        <View style={[styles.banner, { backgroundColor: source === 'sample' ? t.primarySoft : t.upcomingSoft }]}>
+          <Text style={[styles.bannerText, { color: source === 'sample' ? t.primary : t.upcoming }]}>
+            {source === 'sample'
+              ? '샘플 데이터로 보고 있어요. 실제 공고 연동 방법은 README를 참고하세요.'
+              : '실시간 공고를 불러오지 못해 샘플 데이터를 보여드려요. 아래로 당겨 다시 시도해 보세요.'}
+          </Text>
+        </View>
+      ) : null}
+
       <ChipRow>
         <Chip label="전체" selected={!status} onPress={() => setStatus(null)} />
         {STATUS_ORDER.map((s) => (
-          <Chip key={s} label={STATUS_LABEL[s]} selected={status === s} onPress={() => setStatus(status === s ? null : s)} />
+          <Chip
+            key={s}
+            label={STATUS_LABEL[s]}
+            selected={status === s}
+            onPress={() => setStatus(status === s ? null : s)}
+          />
         ))}
       </ChipRow>
       <ChipRow>
@@ -100,9 +114,16 @@ export default function NoticesScreen() {
       renderItem={({ item }) => <NoticeCard notice={item} />}
       ItemSeparatorComponent={() => <View style={{ height: Spacing.md }} />}
       ListHeaderComponent={header}
-      ListEmptyComponent={<EmptyState title="조건에 맞는 공고가 없어요" description="필터를 바꾸거나 검색어를 지워보세요." />}
+      ListEmptyComponent={
+        <EmptyState title="조건에 맞는 공고가 없어요" description="필터를 바꾸거나 검색어를 지워보세요." />
+      }
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
+      refreshing={loading && notices.length > 0}
+      onRefresh={async () => {
+        const found = await refresh();
+        if (found > 0) toast.show(`관심 조건에 맞는 새 공고 ${found}건을 찾았어요`);
+      }}
     />
   );
 }
@@ -135,4 +156,6 @@ const styles = StyleSheet.create({
   chipScroll: { marginHorizontal: -Spacing.lg },
   chipRow: { gap: 6, paddingHorizontal: Spacing.lg },
   count: { fontSize: 13, marginTop: Spacing.xs },
+  banner: { padding: Spacing.md, borderRadius: Radius.md },
+  bannerText: { fontSize: 13, fontWeight: '600', lineHeight: 18 },
 });

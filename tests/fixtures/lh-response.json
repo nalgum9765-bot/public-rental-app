@@ -1,0 +1,12 @@
+[
+  { "dsSch": [{ "PG_SZ": "100", "PAGE": "1" }] },
+  {
+    "resHeader": [{ "SS_CODE": "Y", "RS_DTTM": "20261130120000" }],
+    "dsList": [
+      { "RNUM": "1", "PAN_ID": "2015122300019001", "PAN_NM": "[테스트] 수원당수 행복주택 입주자 모집", "UPP_AIS_TP_NM": "임대주택", "AIS_TP_CD_NM": "행복주택", "CNP_CD_NM": "경기도", "PAN_SS": "공고중", "PAN_NT_ST_DT": "__START__", "CLSG_DT": "__END__", "DTL_URL": "https://apply.lh.or.kr/test1", "ALL_CNT": "4" },
+      { "RNUM": "2", "PAN_ID": "2015122300019002", "PAN_NM": "[테스트] 서울 청년 매입임대 모집", "UPP_AIS_TP_NM": "임대주택", "AIS_TP_CD_NM": "청년매입임대", "CNP_CD_NM": "서울특별시", "PAN_SS": "접수중", "PAN_NT_ST_DT": "__START__", "CLSG_DT": "__END__", "DTL_URL": "https://apply.lh.or.kr/test2", "ALL_CNT": "4" },
+      { "RNUM": "3", "PAN_ID": "2015122300019003", "PAN_NM": "[테스트] 날짜 누락 공고", "UPP_AIS_TP_NM": "임대주택", "AIS_TP_CD_NM": "국민임대", "CNP_CD_NM": "부산광역시", "PAN_SS": "공고중", "PAN_NT_ST_DT": "", "CLSG_DT": "", "DTL_URL": "", "ALL_CNT": "4" },
+      { "RNUM": "4", "PAN_ID": "2015122300019004", "PAN_NM": "[테스트] 공공분양 공고", "UPP_AIS_TP_NM": "분양주택", "AIS_TP_CD_NM": "공공분양", "CNP_CD_NM": "세종특별자치시", "PAN_SS": "공고중", "PAN_NT_ST_DT": "__START__", "CLSG_DT": "__END__", "DTL_URL": "", "ALL_CNT": "4" }
+    ]
+  }
+]

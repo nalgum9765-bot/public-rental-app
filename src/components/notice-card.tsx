@@ -47,7 +47,8 @@ export function NoticeCard({ notice }: { notice: Notice }) {
           {notice.title}
         </Text>
         <Text style={[styles.meta, { color: t.textSecondary }]} numberOfLines={1}>
-          {notice.address} · {notice.units.toLocaleString()}호
+          {notice.address}
+          {notice.units ? ` · ${notice.units.toLocaleString()}호` : ''}
         </Text>
 
         <View style={[styles.footer, { borderTopColor: t.border }]}>

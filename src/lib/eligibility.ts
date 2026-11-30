@@ -127,19 +127,13 @@ function happy(p: Profile): EligibilityResult {
     tracks.push(judge('행복주택', [{ ok: true, msg: '대학생' }, homeless(p), income(p, 100)], '대학생'));
   }
   if (p.age >= 19 && p.age <= 39 && p.marital === 'single') {
-    tracks.push(
-      judge('행복주택', [homeless(p), income(p, 100), assets(p, LIMITS.assetsYouth), car(p)], '청년'),
-    );
+    tracks.push(judge('행복주택', [homeless(p), income(p, 100), assets(p, LIMITS.assetsYouth), car(p)], '청년'));
   }
   if (p.marital === 'newlywed') {
-    tracks.push(
-      judge('행복주택', [homeless(p), income(p, 120), assets(p, LIMITS.assetsGeneral), car(p)], '신혼부부'),
-    );
+    tracks.push(judge('행복주택', [homeless(p), income(p, 120), assets(p, LIMITS.assetsGeneral), car(p)], '신혼부부'));
   }
   if (p.age >= 65) {
-    tracks.push(
-      judge('행복주택', [homeless(p), income(p, 100), assets(p, LIMITS.assetsGeneral), car(p)], '고령자'),
-    );
+    tracks.push(judge('행복주택', [homeless(p), income(p, 100), assets(p, LIMITS.assetsGeneral), car(p)], '고령자'));
   }
   if (tracks.length === 0) {
     return {
@@ -163,14 +157,10 @@ function purchase(p: Profile): EligibilityResult {
     tracks.push(judge('매입임대', [homeless(p), { ok: true, msg: '수급자 (일반 1순위)' }], '일반'));
   }
   if ((p.age >= 19 && p.age <= 39 && p.marital === 'single') || p.isStudent) {
-    tracks.push(
-      judge('매입임대', [homeless(p), income(p, 100), assets(p, LIMITS.assetsYouth), car(p)], '청년'),
-    );
+    tracks.push(judge('매입임대', [homeless(p), income(p, 100), assets(p, LIMITS.assetsYouth), car(p)], '청년'));
   }
   if (p.marital === 'newlywed') {
-    tracks.push(
-      judge('매입임대', [homeless(p), income(p, 100), assets(p, LIMITS.assetsGeneral), car(p)], '신혼부부'),
-    );
+    tracks.push(judge('매입임대', [homeless(p), income(p, 100), assets(p, LIMITS.assetsGeneral), car(p)], '신혼부부'));
   }
   tracks.push(judge('매입임대', [homeless(p), income(p, 50), assets(p, LIMITS.assetsPermanent), car(p)], '일반'));
   return best(tracks);

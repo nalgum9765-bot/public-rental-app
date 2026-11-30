@@ -4,15 +4,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { STATUS_LABEL, type NoticeStatus } from '@/lib/date';
 
-export function Chip({
-  label,
-  selected,
-  onPress,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
+export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   const t = useTheme();
   return (
     <Pressable
@@ -56,12 +48,7 @@ export function Tag({ label }: { label: string }) {
 
 export function Card({ style, ...props }: ViewProps) {
   const t = useTheme();
-  return (
-    <View
-      style={[styles.card, { backgroundColor: t.card, borderColor: t.border }, style]}
-      {...props}
-    />
-  );
+  return <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }, style]} {...props} />;
 }
 
 export function SectionTitle({ children }: { children: string }) {
@@ -74,9 +61,7 @@ export function EmptyState({ title, description }: { title: string; description?
   return (
     <View style={styles.empty}>
       <Text style={[styles.emptyTitle, { color: t.text }]}>{title}</Text>
-      {description ? (
-        <Text style={[styles.emptyDesc, { color: t.textSecondary }]}>{description}</Text>
-      ) : null}
+      {description ? <Text style={[styles.emptyDesc, { color: t.textSecondary }]}>{description}</Text> : null}
     </View>
   );
 }
