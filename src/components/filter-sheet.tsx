@@ -15,8 +15,11 @@ export function FilterSheet({
   value,
   onClose,
   onApply,
+  regionOnly,
 }: {
   visible: boolean;
+  /** 홈: 지역만 고름 */
+  regionOnly?: boolean;
   value: ListFilter;
   onClose: () => void;
   onApply: (v: ListFilter) => void;
@@ -31,7 +34,7 @@ export function FilterSheet({
       <View style={[styles.sheet, { backgroundColor: t.card, paddingBottom: insets.bottom + Spacing.lg }]}>
         <View style={[styles.handle, { backgroundColor: t.border }]} />
         <View style={styles.headRow}>
-          <Text style={[Type.title, { color: t.text }]}>지역·유형 선택</Text>
+          <Text style={[Type.title, { color: t.text }]}>{regionOnly ? '지역 선택' : '지역·유형 선택'}</Text>
           <Pressable hitSlop={10} onPress={() => setDraft({ region: null, type: null })}>
             <Text style={[Type.captionStrong, { color: t.textTertiary }]}>초기화</Text>
           </Pressable>
@@ -52,20 +55,22 @@ export function FilterSheet({
               ))}
             </View>
           </View>
-          <View style={styles.group}>
-            <Text style={[Type.bodyStrong, { color: t.text }]}>주택 유형</Text>
-            <View style={styles.wrap}>
-              <SheetChip label="전체" selected={!draft.type} onPress={() => setDraft({ ...draft, type: null })} />
-              {HOUSING_TYPES.map((h) => (
-                <SheetChip
-                  key={h}
-                  label={h}
-                  selected={draft.type === h}
-                  onPress={() => setDraft({ ...draft, type: draft.type === h ? null : h })}
-                />
-              ))}
+          {regionOnly ? null : (
+            <View style={styles.group}>
+              <Text style={[Type.bodyStrong, { color: t.text }]}>주택 유형</Text>
+              <View style={styles.wrap}>
+                <SheetChip label="전체" selected={!draft.type} onPress={() => setDraft({ ...draft, type: null })} />
+                {HOUSING_TYPES.map((h) => (
+                  <SheetChip
+                    key={h}
+                    label={h}
+                    selected={draft.type === h}
+                    onPress={() => setDraft({ ...draft, type: draft.type === h ? null : h })}
+                  />
+                ))}
+              </View>
             </View>
-          </View>
+          )}
         </ScrollView>
 
         <PrimaryButton label="적용하기" onPress={() => onApply(draft)} style={{ marginTop: Spacing.xl }} />

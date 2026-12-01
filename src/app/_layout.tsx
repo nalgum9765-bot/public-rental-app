@@ -10,6 +10,7 @@ import { FavoritesProvider } from '@/context/favorites';
 import { NotificationRouter } from '@/components/notification-router';
 import { NoticesProvider } from '@/context/notices';
 import { ProfileProvider } from '@/context/profile';
+import { RegionProvider } from '@/context/region';
 import { useHydrated } from '@/hooks/use-hydrated';
 import { ToastProvider } from '@/context/toast';
 import '@/lib/background'; // 백그라운드 작업 정의 (전역 범위에서 실행돼야 함)
@@ -61,19 +62,21 @@ export default function RootLayout() {
         <NoticesProvider>
           <FavoritesProvider>
             <ProfileProvider>
-              <NotificationRouter />
-              <Stack
-                screenOptions={{
-                  headerShadowVisible: false,
-                  headerStyle: { backgroundColor: c.background },
-                  headerTitleStyle: { ...Type.subheading },
-                  headerBackButtonDisplayMode: 'minimal',
-                  headerTintColor: c.text,
-                }}>
-                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                <Stack.Screen name="notice/[id]" options={{ title: '' }} />
-                <Stack.Screen name="alerts" options={{ title: '새 공고 알림' }} />
-              </Stack>
+              <RegionProvider>
+                <NotificationRouter />
+                <Stack
+                  screenOptions={{
+                    headerShadowVisible: false,
+                    headerStyle: { backgroundColor: c.background },
+                    headerTitleStyle: { ...Type.subheading },
+                    headerBackButtonDisplayMode: 'minimal',
+                    headerTintColor: c.text,
+                  }}>
+                  <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                  <Stack.Screen name="notice/[id]" options={{ title: '' }} />
+                  <Stack.Screen name="alerts" options={{ title: '새 공고 알림' }} />
+                </Stack>
+              </RegionProvider>
             </ProfileProvider>
           </FavoritesProvider>
         </NoticesProvider>

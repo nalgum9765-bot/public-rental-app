@@ -125,11 +125,11 @@ function CheckForm({ initial }: { initial: Profile | null }) {
     <ScrollView
       ref={scrollRef}
       style={{ backgroundColor: t.background }}
-      contentContainerStyle={{ paddingTop: insets.top + Spacing.lg, paddingBottom: 48 }}
+      contentContainerStyle={{ paddingTop: insets.top + Spacing.md, paddingBottom: 32 }}
       keyboardShouldPersistTaps="handled">
       <View style={styles.intro}>
-        <Text style={[Type.display, { color: t.text }]}>나에게 맞는{'\n'}공공임대를 찾아볼게요</Text>
-        <Text style={[Type.body, { color: t.textTertiary }]}>입력한 정보는 이 기기에만 저장돼요</Text>
+        <Text style={[Type.display, { color: t.text }]}>자격진단</Text>
+        <Text style={[Type.caption, { color: t.textTertiary }]}>입력한 정보는 이 기기에만 저장돼요</Text>
       </View>
 
       <View style={styles.section}>
@@ -156,23 +156,23 @@ function CheckForm({ initial }: { initial: Profile | null }) {
             {baseIncome(form.householdSize)}만원)
           </Text>
         </Field>
-        <Field label="총자산" hint="부동산·예금 등을 더하고 부채를 뺀 금액">
-          <NumberInput value={form.totalAssets} onChange={(v) => set('totalAssets', v)} suffix="만원" />
-        </Field>
-        <Field label="자동차가액">
-          <NumberInput value={form.carValue} onChange={(v) => set('carValue', v)} suffix="만원" />
-        </Field>
+        <View style={styles.twoCol}>
+          <Field label="총자산 (부채 제외)" style={{ flex: 1 }}>
+            <NumberInput value={form.totalAssets} onChange={(v) => set('totalAssets', v)} suffix="만원" />
+          </Field>
+          <Field label="자동차가액" style={{ flex: 1 }}>
+            <NumberInput value={form.carValue} onChange={(v) => set('carValue', v)} suffix="만원" />
+          </Field>
+        </View>
       </View>
 
-      <Divider />
-
-      <View style={{ paddingVertical: Spacing.sm }}>
+      <View style={[styles.toggles, { borderColor: t.border }]}>
         <Toggle label="무주택 세대구성원이에요" value={form.homeless} onChange={(v) => set('homeless', v)} />
         <Toggle label="대학생(재학·입학예정)이에요" value={form.isStudent} onChange={(v) => set('isStudent', v)} />
         <Toggle label="생계·의료급여 수급자예요" value={form.isRecipient} onChange={(v) => set('isRecipient', v)} />
       </View>
 
-      <View style={{ paddingHorizontal: Spacing.page - 4, paddingVertical: Spacing.lg }}>
+      <View style={{ paddingHorizontal: Spacing.page - 4, paddingVertical: Spacing.md }}>
         <PrimaryButton
           label={results ? '다시 진단하기' : '진단하기'}
           onPress={() => {
@@ -337,22 +337,33 @@ function Toggle({
     <View
       style={[styles.toggle, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.border }]}>
       <Text style={[Type.body, { color: t.text }]}>{label}</Text>
-      <Switch value={value} onValueChange={onChange} trackColor={{ true: t.primary, false: t.border }} />
+      <Switch
+        value={value}
+        onValueChange={onChange}
+        trackColor={{ true: t.primary, false: t.border }}
+        thumbColor="#FFFFFF"
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  intro: { gap: 8, paddingHorizontal: Spacing.page, paddingBottom: Spacing.xxl },
-  section: { gap: Spacing.xl, paddingHorizontal: Spacing.page, paddingBottom: Spacing.xxl },
+  intro: { gap: 2, paddingHorizontal: Spacing.page, paddingBottom: Spacing.lg },
+  section: { gap: Spacing.md, paddingHorizontal: Spacing.page, paddingBottom: Spacing.md },
+  toggles: {
+    marginHorizontal: Spacing.page,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingVertical: 2,
+  },
   twoCol: { flexDirection: 'row', gap: Spacing.md },
-  field: { gap: Spacing.sm },
+  field: { gap: 5 },
   inputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: Radius.md,
     paddingHorizontal: Spacing.lg,
-    height: 52,
+    height: 44,
   },
   input: { flex: 1, minWidth: 0, height: '100%' }, // minWidth 0: 단위(만원)가 칸 밖으로 밀리지 않게
   stepper: {
@@ -360,19 +371,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderRadius: Radius.md,
-    height: 52,
+    height: 44,
     paddingHorizontal: 6,
   },
-  stepBtn: { width: 38, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  stepBtn: { width: 34, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   toggle: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: Spacing.page,
-    paddingVertical: 12,
+    paddingVertical: 4,
   },
   resultHead: { gap: 6, paddingHorizontal: Spacing.page, paddingTop: Spacing.xxl, paddingBottom: Spacing.lg },
-  resultEmoji: { fontSize: 40, marginBottom: 4 },
+  resultEmoji: { fontSize: 30, marginBottom: 2 },
   hair: { height: StyleSheet.hairlineWidth, marginHorizontal: Spacing.page },
   result: { gap: 5, paddingHorizontal: Spacing.page, paddingVertical: Spacing.lg },
   resultTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 },

@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatMoney } from '@/components/notice-card';
 import { BottomCTA, Divider, EmptyState, InfoRow, PrimaryButton, pressScale, StatusBadge, Tag } from '@/components/ui';
-import { Font, Radius, Spacing, Type } from '@/constants/theme';
+import { Radius, Spacing, Type } from '@/constants/theme';
 import { useFavorites } from '@/context/favorites';
 import { useNotices } from '@/context/notices';
 import { useToast } from '@/context/toast';
@@ -146,10 +146,10 @@ export default function NoticeDetailScreen() {
   );
 }
 
-function H({ children, right }: { children: string; right?: string }) {
+function H({ children, right, tight }: { children: string; right?: string; tight?: boolean }) {
   const t = useTheme();
   return (
-    <View style={styles.h}>
+    <View style={[styles.h, tight && { paddingTop: Spacing.sm }]}>
       <Text style={[Type.heading, { color: t.text }]}>{children}</Text>
       {right ? <Text style={[Type.caption, { color: t.textTertiary }]}>{right}</Text> : null}
     </View>
@@ -189,6 +189,41 @@ function Table({ head, rows, firstWide }: { head: string[]; rows: (string | numb
   );
 }
 
+/** 왼쪽 회색 칸에 항목, 오른쪽에 내용인 표 */
+function KVTable({
+  rows,
+  highlight,
+}: {
+  rows: [string, string][];
+  highlight?: Record<number, { text: string; color: string; bg: string }>;
+}) {
+  const t = useTheme();
+  return (
+    <View style={[styles.table, { borderColor: t.border }]}>
+      {rows.map(([k, v], i) => (
+        <View
+          key={k}
+          style={[
+            styles.tr,
+            i < rows.length - 1 && { borderBottomColor: t.border, borderBottomWidth: StyleSheet.hairlineWidth },
+          ]}>
+          <Text style={[Type.captionStrong, styles.th, { backgroundColor: t.subtle, color: t.textSecondary }]}>
+            {k}
+          </Text>
+          <View style={styles.tdRow}>
+            <Text style={[Type.body, { color: t.text, flexShrink: 1 }]}>{v}</Text>
+            {highlight?.[i] ? (
+              <View style={[styles.state, { backgroundColor: highlight[i].bg }]}>
+                <Text style={[Type.tiny, { color: highlight[i].color }]}>{highlight[i].text}</Text>
+              </View>
+            ) : null}
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 function SummaryTab({ notice }: { notice: Notice }) {
   const t = useTheme();
   const status = getStatus(notice.applyStart, notice.applyEnd);
@@ -214,12 +249,12 @@ function SummaryTab({ notice }: { notice: Notice }) {
 
   return (
     <View>
-      <View style={[styles.banner, { backgroundColor: t.subtle }]}>
-        <Ionicons name="time-outline" size={18} color={banner.color} />
-        <Text style={[Type.bodyStrong, { color: banner.color, fontFamily: Font.bold }]}>{banner.text}</Text>
+      <View style={styles.banner}>
+        <Ionicons name="time-outline" size={14} color={banner.color} />
+        <Text style={[Type.captionStrong, { color: banner.color }]}>{banner.text}</Text>
       </View>
 
-      <H>단지 정보</H>
+      <H tight>단지 정보</H>
       {facts.map(([k, v]) => (
         <InfoRow key={k} label={k} value={v} />
       ))}
@@ -248,27 +283,17 @@ function EligibilityTab({ notice }: { notice: Notice }) {
   const rows = incomeTable();
   return (
     <View>
-      {notice.targets.length ? (
-        <>
-          <H>공급 대상</H>
-          <View style={[styles.pad, styles.chips]}>
-            {notice.targets.map((x) => (
-              <View key={x} style={[styles.chip, { backgroundColor: t.fill }]}>
-                <Text style={[Type.captionStrong, { color: t.textSecondary }]}>{x}</Text>
-              </View>
-            ))}
-          </View>
-        </>
-      ) : null}
-
       <H right="일반 기준 요약">{`${notice.type} 신청 자격`}</H>
-      <View style={[styles.pad, { gap: 6 }]}>
-        {eligibilitySummary(notice.type).map((line) => (
-          <View key={line} style={styles.bullet}>
-            <View style={[styles.dot, { backgroundColor: t.textTertiary }]} />
-            <Text style={[Type.body, { color: t.text, flex: 1 }]}>{line}</Text>
-          </View>
-        ))}
+      <View style={styles.pad}>
+        <KVTable
+          rows={[
+            ...(notice.targets.length ? [['이 공고', notice.targets.join(' · ')] as [string, string]] : []),
+            ...eligibilitySummary(notice.type),
+          ]}
+        />
+        <Text style={[Type.caption, { color: t.textTertiary, marginTop: 6 }]}>
+          소득은 전년도 도시근로자 가구원수별 월평균소득 대비 비율이에요.
+        </Text>
       </View>
 
       <View style={{ height: Spacing.lg }} />
@@ -308,33 +333,23 @@ function ScheduleTab({ notice }: { notice: Notice }) {
       : { k: '접수 마감', v: formatDate(notice.applyEnd), date: notice.applyEnd },
     ...(notice.winnerDate ? [{ k: '당첨자 발표', v: formatDate(notice.winnerDate), date: notice.winnerDate }] : []),
   ];
-  // 아직 지나지 않은 첫 일정 = 다음 일정
-  const nextIdx = rows.findIndex((r) => daysUntil(r.date) >= 0);
+  // 각 일정의 상태: 완료 / 진행 중(접수기간 안) / D-n
+  const status = getStatus(notice.applyStart, notice.applyEnd);
+  const highlight: Record<number, { text: string; color: string; bg: string }> = {};
+  rows.forEach((r, i) => {
+    const left = daysUntil(r.date);
+    const isApply = r.k !== '공고일' && r.k !== '당첨자 발표';
+    if (isApply && status === 'open')
+      highlight[i] = { text: `접수중 · D-${left}`, color: t.primary, bg: t.primarySoft };
+    else if (left < 0 || (r.k === '공고일' && left <= 0))
+      highlight[i] = { text: '완료', color: t.textTertiary, bg: t.fill };
+    else highlight[i] = { text: `D-${left}`, color: t.upcoming, bg: t.upcomingSoft };
+  });
   return (
     <View>
       <H>공급 일정</H>
       <View style={styles.pad}>
-        <View style={[styles.table, { borderColor: t.border }]}>
-          {rows.map((r, i) => {
-            const next = i === nextIdx;
-            return (
-              <View
-                key={r.k}
-                style={[
-                  styles.tr,
-                  i < rows.length - 1 && { borderBottomColor: t.border, borderBottomWidth: StyleSheet.hairlineWidth },
-                ]}>
-                <Text style={[Type.captionStrong, styles.th, { backgroundColor: t.subtle, color: t.textSecondary }]}>
-                  {r.k}
-                </Text>
-                <Text style={[next ? Type.bodyStrong : Type.body, styles.tdLeft, { color: next ? t.primary : t.text }]}>
-                  {r.v}
-                  {next ? '  · 다음 일정' : ''}
-                </Text>
-              </View>
-            );
-          })}
-        </View>
+        <KVTable rows={rows.map((r) => [r.k, r.v] as [string, string])} highlight={highlight} />
       </View>
 
       <View style={{ height: Spacing.lg }} />
@@ -363,17 +378,7 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, paddingHorizontal: Spacing.sm },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 46 },
   tabBar: { position: 'absolute', bottom: 0, left: 16, right: 16, height: 2, borderRadius: 1 },
-  banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginHorizontal: Spacing.lg,
-    marginTop: Spacing.lg,
-    marginBottom: Spacing.md,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 12,
-    borderRadius: Radius.md,
-  },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: Spacing.page, paddingTop: 14 },
   h: {
     flexDirection: 'row',
     alignItems: 'baseline',
@@ -386,7 +391,16 @@ const styles = StyleSheet.create({
   tr: { flexDirection: 'row', alignItems: 'stretch', borderBottomWidth: 0 },
   td: { paddingVertical: 9, paddingHorizontal: 4, textAlign: 'center' },
   th: { width: 92, paddingVertical: 11, paddingHorizontal: 10 },
-  tdLeft: { flex: 1, paddingVertical: 10, paddingHorizontal: 12 },
+  tdRow: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  state: { paddingHorizontal: 6, height: 20, borderRadius: 5, justifyContent: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { paddingHorizontal: 10, height: 28, borderRadius: Radius.pill, justifyContent: 'center' },
   bullet: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
