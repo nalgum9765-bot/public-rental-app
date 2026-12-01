@@ -44,13 +44,45 @@ export type Notice = {
   summary?: string;
   /** API 원본의 유형명 (예: '행복주택(신혼희망)') */
   rawType?: string;
+  /** 주택형별 공급 내역 (상세 공고문 정보) */
+  unitTypes?: UnitType[];
 };
+
+export type UnitType = {
+  name: string; // 주택형 (예: 26㎡)
+  area: number; // 전용면적 ㎡
+  units: number; // 공급 세대수
+  deposit: number; // 임대보증금 (만원)
+  rent: number; // 월 임대료 (만원)
+};
+
+/** 샘플용: 면적·금액 범위를 2~3개 주택형으로 나눠 표를 만들어 줌 (실제 값 아님) */
+function withUnitTypes(n: Notice): Notice {
+  const m = n.areas?.match(/(\d+)~(\d+)/);
+  if (!m || !n.deposit || !n.rent || !n.units) return n;
+  const [lo, hi] = [Number(m[1]), Number(m[2])];
+  const steps = hi - lo >= 20 ? [0, 0.5, 1] : [0, 1];
+  const share = [0.45, 0.35, 0.2].slice(0, steps.length);
+  const total = share.reduce((a, b) => a + b, 0);
+  const lerp = (r: [number, number], k: number, unit: number) => Math.round((r[0] + (r[1] - r[0]) * k) / unit) * unit;
+  const rows = steps.map((k, i) => {
+    const area = Math.round(lo + (hi - lo) * k);
+    return {
+      name: `${area}㎡`,
+      area: Math.round((lo + (hi - lo) * k + 0.43) * 100) / 100,
+      units: Math.max(1, Math.round((n.units! * share[i]) / total)),
+      deposit: lerp(n.deposit!, k, 10),
+      rent: n.rent![1] === 0 ? 0 : lerp(n.rent!, k, 1),
+    };
+  });
+  return { ...n, unitTypes: rows };
+}
 
 const LH_URL = 'https://apply.lh.or.kr';
 const SH_URL = 'https://www.i-sh.co.kr';
 const GH_URL = 'https://apply.gh.or.kr';
 
-export const SAMPLE_NOTICES: Notice[] = [
+const RAW_SAMPLES: Notice[] = [
   {
     id: 'n01',
     title: '[샘플] 고덕강일 행복주택 입주자 모집',
@@ -304,6 +336,8 @@ export const SAMPLE_NOTICES: Notice[] = [
     url: GH_URL,
   },
 ];
+
+export const SAMPLE_NOTICES: Notice[] = RAW_SAMPLES.map(withUnitTypes);
 
 /** 화면 표시용 제목 (샘플 표시는 제목 대신 '샘플' 태그로 보여줌) */
 export function displayTitle(n: Notice): string {

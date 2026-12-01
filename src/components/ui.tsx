@@ -323,7 +323,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: Spacing.lg,
     paddingHorizontal: Spacing.page,
-    paddingVertical: 10,
+    paddingVertical: 8,
   },
   infoValue: { flexShrink: 1, textAlign: 'right' },
   button: {

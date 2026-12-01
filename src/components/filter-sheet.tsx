@@ -31,7 +31,7 @@ export function FilterSheet({
       <View style={[styles.sheet, { backgroundColor: t.card, paddingBottom: insets.bottom + Spacing.lg }]}>
         <View style={[styles.handle, { backgroundColor: t.border }]} />
         <View style={styles.headRow}>
-          <Text style={[Type.title, { color: t.text }]}>필터</Text>
+          <Text style={[Type.title, { color: t.text }]}>지역·유형 선택</Text>
           <Pressable hitSlop={10} onPress={() => setDraft({ region: null, type: null })}>
             <Text style={[Type.captionStrong, { color: t.textTertiary }]}>초기화</Text>
           </Pressable>

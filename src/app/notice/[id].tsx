@@ -1,21 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatMoney } from '@/components/notice-card';
-import {
-  BottomCTA,
-  Divider,
-  EmptyState,
-  InfoRow,
-  PrimaryButton,
-  pressScale,
-  SectionTitle,
-  StatusBadge,
-  Tag,
-} from '@/components/ui';
+import { BottomCTA, Divider, EmptyState, InfoRow, PrimaryButton, pressScale, StatusBadge, Tag } from '@/components/ui';
 import { Font, Radius, Spacing, Type } from '@/constants/theme';
 import { useFavorites } from '@/context/favorites';
 import { useNotices } from '@/context/notices';
@@ -23,14 +14,21 @@ import { useToast } from '@/context/toast';
 import { displayTitle, isSampleNotice, type Notice } from '@/data/notices';
 import { useTheme } from '@/hooks/use-theme';
 import { daysUntil, formatDate, getStatus } from '@/lib/date';
+import { eligibilitySummary, incomeTable } from '@/lib/eligibility';
+
+const TABS = ['요약', '신청자격', '일정·접수'] as const;
+type Tab = (typeof TABS)[number];
+
+const money = (v: number) => (v >= 10000 ? `${(v / 10000).toFixed(1).replace(/\.0$/, '')}억` : v.toLocaleString());
 
 export default function NoticeDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const { isFavorite, hasReminder, toggle, saved: savedList } = useFavorites();
+  const { isFavorite, toggle, saved: savedList } = useFavorites();
   const { getById, loading } = useNotices();
   const toast = useToast();
+  const [tab, setTab] = useState<Tab>('요약');
   const notice = getById(id) ?? savedList.find((n) => n.id === id);
 
   // 알림을 눌러 바로 들어온 경우 공고 목록을 아직 불러오는 중일 수 있음
@@ -44,199 +42,367 @@ export default function NoticeDetailScreen() {
   const saved = isFavorite(notice.id);
   const sample = isSampleNotice(notice);
 
-  const facts = [
-    notice.deposit ? ['임대보증금', formatMoney(notice.deposit)] : null,
-    notice.rent ? ['월 임대료', notice.rent[1] === 0 ? '없음 (전세형)' : formatMoney(notice.rent)] : null,
-    notice.areas ? ['전용면적', notice.areas] : null,
-    notice.units ? ['모집 호수', `${notice.units.toLocaleString()}호`] : null,
-    ['공급기관', notice.provider],
-    ['위치', notice.address],
-  ].filter((r): r is [string, string] => r !== null);
+  const share = async () => {
+    try {
+      await Share.share({ message: `${displayTitle(notice)}\n${notice.url}` });
+    } catch {
+      toast.show('이 기기에서는 공유를 할 수 없어요');
+    }
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: t.background }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 110 + insets.bottom }}>
-        {/* 제목 */}
-        <View style={styles.head}>
-          <View style={styles.badges}>
-            <StatusBadge status={status} />
-            <Tag label={notice.rawType ?? notice.type} />
-            {sample ? <Tag label="샘플" tone="neutral" /> : null}
+      <Stack.Screen options={{ title: '모집공고' }} />
+      <ScrollView contentContainerStyle={{ paddingBottom: 96 + insets.bottom }} stickyHeaderIndices={[1]}>
+        {/* 머리: 지역·유형·기관 / 제목 / 상태·날짜 / 공유·찜 */}
+        <View style={{ backgroundColor: t.subtle }}>
+          <View style={styles.head}>
+            <View style={styles.headTop}>
+              <View style={[styles.regionBox, { borderColor: t.border }]}>
+                <Text style={[Type.tiny, { color: t.textSecondary }]}>
+                  {notice.address.split(' ').slice(0, 2).join(' ')}
+                </Text>
+              </View>
+              <Text style={[Type.captionStrong, { color: t.text }]}>{notice.rawType ?? notice.type}</Text>
+              {sample ? <Tag label="샘플" tone="neutral" /> : null}
+              <Text style={[Type.caption, styles.provider, { color: t.textTertiary }]}>{notice.provider}</Text>
+            </View>
+            <Text style={[Type.title, { color: t.text }]} lineBreakStrategyIOS="hangul-word">
+              {displayTitle(notice)}
+            </Text>
+            <View style={styles.dates}>
+              <StatusBadge status={status} />
+              <View style={{ gap: 2, flex: 1 }}>
+                <Text style={[Type.caption, { color: t.textSecondary }]}>공고일 {formatDate(notice.announceDate)}</Text>
+                <Text style={[Type.caption, { color: t.textSecondary }]}>
+                  {sample
+                    ? `접수 ${formatDate(notice.applyStart)} ~ ${formatDate(notice.applyEnd)}`
+                    : `접수 마감 ${formatDate(notice.applyEnd)}`}
+                </Text>
+              </View>
+            </View>
           </View>
-          <Text style={[Type.title, { color: t.text }]} lineBreakStrategyIOS="hangul-word">
-            {displayTitle(notice)}
-          </Text>
-          {notice.summary ? <Text style={[Type.body, { color: t.textTertiary }]}>{notice.summary}</Text> : null}
+          <View style={[styles.actions, { borderTopColor: t.border }]}>
+            <Pressable style={styles.action} onPress={share} accessibilityRole="button">
+              <Ionicons name="share-outline" size={18} color={t.textSecondary} />
+              <Text style={[Type.captionStrong, { color: t.textSecondary }]}>공유하기</Text>
+            </Pressable>
+            <View style={[styles.actionLine, { backgroundColor: t.border }]} />
+            <Pressable
+              style={styles.action}
+              onPress={async () => toast.show(await toggle(notice))}
+              accessibilityRole="button">
+              <Ionicons name={saved ? 'heart' : 'heart-outline'} size={18} color={saved ? t.danger : t.textSecondary} />
+              <Text style={[Type.captionStrong, { color: saved ? t.danger : t.textSecondary }]}>
+                {saved ? '관심공고 저장됨' : '관심공고 저장'}
+              </Text>
+            </Pressable>
+          </View>
         </View>
 
-        <DeadlineBanner notice={notice} />
+        {/* 탭 (위에 붙어 따라옴) */}
+        <View style={[styles.tabs, { backgroundColor: t.background, borderBottomColor: t.border }]}>
+          {TABS.map((name) => (
+            <Pressable
+              key={name}
+              onPress={() => setTab(name)}
+              style={styles.tab}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: tab === name }}>
+              <Text style={[Type.bodyStrong, { color: tab === name ? t.text : t.textTertiary }]}>{name}</Text>
+              {tab === name ? <View style={[styles.tabBar, { backgroundColor: t.text }]} /> : null}
+            </Pressable>
+          ))}
+        </View>
 
-        <Divider />
+        {tab === '요약' ? <SummaryTab notice={notice} /> : null}
+        {tab === '신청자격' ? <EligibilityTab notice={notice} /> : null}
+        {tab === '일정·접수' ? <ScheduleTab notice={notice} /> : null}
 
-        <SectionTitle>주요 정보</SectionTitle>
-        {facts.map(([k, v]) => (
-          <InfoRow key={k} label={k} value={v} />
-        ))}
-
-        <Divider />
-        <View style={{ height: Spacing.sm }} />
-
-        <SectionTitle>일정</SectionTitle>
-        <Timeline notice={notice} />
-        {saved ? (
-          <View style={[styles.reminder, { backgroundColor: t.subtle }]}>
-            <Text style={{ fontSize: 16 }}>{hasReminder(notice.id) ? '🔔' : '🔕'}</Text>
-            <Text style={[Type.captionStrong, { color: t.textSecondary }]}>
-              {hasReminder(notice.id) ? '마감 전날 오전 9시에 알려드릴게요' : '이 공고는 마감 알림이 없어요'}
+        <View style={[styles.disclaimer, { backgroundColor: t.subtle }]}>
+          <Text style={[Type.caption, { color: t.textTertiary }]}>
+            · 세부 신청자격과 선정기준은 공고 원문이 우선이에요.
+          </Text>
+          <Text style={[Type.caption, { color: t.textTertiary }]}>
+            · 이 앱은 입주자를 선정하는 기관이 아니며, 당첨 여부에 대해 책임지지 않아요.
+          </Text>
+          {sample ? (
+            <Text style={[Type.caption, { color: t.textTertiary }]}>
+              · 이 공고와 금액·세대수는 화면 확인용 샘플이에요.
             </Text>
-          </View>
-        ) : null}
-
-        {notice.targets.length > 0 ? (
-          <>
-            <View style={{ height: Spacing.xl }} />
-            <Divider />
-            <SectionTitle>이런 분이 신청할 수 있어요</SectionTitle>
-            <View style={styles.targets}>
-              {notice.targets.map((x) => (
-                <View key={x} style={[styles.target, { backgroundColor: t.fill }]}>
-                  <Text style={[Type.captionStrong, { color: t.textSecondary }]}>{x}</Text>
-                </View>
-              ))}
-            </View>
-          </>
-        ) : null}
-
-        <Text style={[Type.caption, styles.note, { color: t.textTertiary }]}>
-          {sample
-            ? '샘플 데이터예요. 실제 신청 전 꼭 원문 공고를 확인하세요.'
-            : '공고 목록 API에는 접수 시작일·임대료·공급대상이 없어요. 원문 공고에서 확인하세요.'}
-        </Text>
+          ) : null}
+        </View>
       </ScrollView>
 
       <BottomCTA>
-        <Pressable
-          onPress={async () => toast.show(await toggle(notice))}
-          style={({ pressed }) => [styles.favBtn, { backgroundColor: t.fill }, pressScale(pressed)]}
-          accessibilityLabel={saved ? '관심공고 해제' : '관심공고 저장'}>
-          <Ionicons name={saved ? 'heart' : 'heart-outline'} size={24} color={saved ? t.danger : t.textSecondary} />
-        </Pressable>
+        <PrimaryButton label="자격진단" variant="gray" onPress={() => router.push('/check')} style={{ flex: 1 }} />
         <PrimaryButton
-          label="원문 공고 보러가기"
+          label="공고 원문 보기"
           onPress={() => WebBrowser.openBrowserAsync(notice.url)}
-          style={{ flex: 1 }}
+          style={{ flex: 2 }}
         />
       </BottomCTA>
     </View>
   );
 }
 
-function DeadlineBanner({ notice }: { notice: Notice }) {
+function H({ children, right }: { children: string; right?: string }) {
   const t = useTheme();
-  const status = getStatus(notice.applyStart, notice.applyEnd);
-  const left = daysUntil(notice.applyEnd);
-  const startIn = daysUntil(notice.applyStart);
-
-  const [emoji, fg, title, sub] =
-    status === 'open'
-      ? left <= 1
-        ? [
-            '⏰',
-            t.danger,
-            left === 0 ? '오늘 접수가 마감돼요' : '내일 접수가 마감돼요',
-            `${formatDate(notice.applyEnd)}까지`,
-          ]
-        : ['⏳', t.primary, `마감까지 ${left}일 남았어요`, `${formatDate(notice.applyEnd)}까지 신청할 수 있어요`]
-      : status === 'upcoming'
-        ? [
-            '🔔',
-            t.upcoming,
-            `${startIn}일 뒤에 접수가 시작돼요`,
-            `${formatDate(notice.applyStart)}부터 신청할 수 있어요`,
-          ]
-        : ['🔒', t.textTertiary, '접수가 마감됐어요', `${formatDate(notice.applyEnd)}에 마감`];
-
   return (
-    <View style={[styles.banner, { backgroundColor: t.subtle }]}>
-      <Text style={styles.bannerEmoji}>{emoji}</Text>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={[Type.subheading, { color: fg, fontFamily: Font.bold }]}>{title}</Text>
-        <Text style={[Type.caption, { color: t.textTertiary }]}>{sub}</Text>
-      </View>
+    <View style={styles.h}>
+      <Text style={[Type.heading, { color: t.text }]}>{children}</Text>
+      {right ? <Text style={[Type.caption, { color: t.textTertiary }]}>{right}</Text> : null}
     </View>
   );
 }
 
-function Timeline({ notice }: { notice: Notice }) {
+/** 칸이 고르게 나뉜 간단한 표 */
+function Table({ head, rows, firstWide }: { head: string[]; rows: (string | number)[][]; firstWide?: boolean }) {
   const t = useTheme();
-  const sample = isSampleNotice(notice);
-  const steps = [
-    { label: '공고', date: notice.announceDate },
-    sample ? { label: '접수 시작', date: notice.applyStart } : null,
-    { label: '접수 마감', date: notice.applyEnd },
-    notice.winnerDate ? { label: '당첨자 발표', date: notice.winnerDate } : null,
-  ].filter((s): s is { label: string; date: string } => s !== null);
+  const flex = (i: number) => (firstWide && i === 0 ? 1.3 : 1);
+  return (
+    <View style={[styles.table, { borderColor: t.border }]}>
+      <View style={[styles.tr, { backgroundColor: t.subtle, borderBottomColor: t.border }]}>
+        {head.map((h, i) => (
+          <Text key={h} style={[Type.captionStrong, styles.td, { flex: flex(i), color: t.textSecondary }]}>
+            {h}
+          </Text>
+        ))}
+      </View>
+      {rows.map((r, ri) => (
+        <View
+          key={ri}
+          style={[
+            styles.tr,
+            ri < rows.length - 1 && { borderBottomColor: t.border, borderBottomWidth: StyleSheet.hairlineWidth },
+          ]}>
+          {r.map((c, i) => (
+            <Text
+              key={i}
+              style={[i === 0 ? Type.captionStrong : Type.caption, styles.td, { flex: flex(i), color: t.text }]}>
+              {c}
+            </Text>
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
 
-  // 아직 오지 않은 첫 단계 = 다음 일정
-  const nextIdx = steps.findIndex((s) => daysUntil(s.date) >= 0);
+function SummaryTab({ notice }: { notice: Notice }) {
+  const t = useTheme();
+  const status = getStatus(notice.applyStart, notice.applyEnd);
+  const left = daysUntil(notice.applyEnd);
+  const banner =
+    status === 'open'
+      ? {
+          text: left === 0 ? '오늘 접수가 마감돼요' : `마감까지 ${left}일 남았어요`,
+          color: left <= 1 ? t.danger : t.primary,
+        }
+      : status === 'upcoming'
+        ? { text: `${daysUntil(notice.applyStart)}일 뒤에 접수가 시작돼요`, color: t.upcoming }
+        : { text: '접수가 마감됐어요', color: t.textTertiary };
+
+  const facts = [
+    ['위치', notice.address],
+    ['공급기관', notice.provider],
+    notice.units ? ['모집 호수', `${notice.units.toLocaleString()}호`] : null,
+    notice.areas ? ['전용면적', notice.areas] : null,
+    notice.deposit ? ['임대보증금', formatMoney(notice.deposit)] : null,
+    notice.rent ? ['월 임대료', notice.rent[1] === 0 ? '없음 (전세형)' : formatMoney(notice.rent)] : null,
+  ].filter((r): r is [string, string] => r !== null);
 
   return (
-    <View style={styles.timeline}>
-      {steps.map((s, i) => {
-        const done = nextIdx === -1 || i < nextIdx;
-        const isNext = i === nextIdx;
-        const color = isNext ? t.primary : done ? t.textTertiary : t.border;
-        return (
-          <View key={s.label} style={styles.step}>
-            <View style={styles.rail}>
-              <View style={[styles.node, { backgroundColor: color }, isNext && styles.nodeNext]} />
-              {i < steps.length - 1 ? <View style={[styles.line, { backgroundColor: t.border }]} /> : null}
-            </View>
-            <View style={styles.stepBody}>
-              <Text style={[isNext ? Type.bodyStrong : Type.body, { color: isNext ? t.text : t.textTertiary }]}>
-                {s.label}
-              </Text>
-              <Text style={[isNext ? Type.bodyStrong : Type.body, { color: isNext ? t.primary : t.textTertiary }]}>
-                {formatDate(s.date)}
-              </Text>
-            </View>
+    <View>
+      <View style={[styles.banner, { backgroundColor: t.subtle }]}>
+        <Ionicons name="time-outline" size={18} color={banner.color} />
+        <Text style={[Type.bodyStrong, { color: banner.color, fontFamily: Font.bold }]}>{banner.text}</Text>
+      </View>
+      {notice.summary ? (
+        <Text style={[Type.body, styles.pad, { color: t.textSecondary }]}>{notice.summary}</Text>
+      ) : null}
+
+      <H>단지 정보</H>
+      {facts.map(([k, v]) => (
+        <InfoRow key={k} label={k} value={v} />
+      ))}
+
+      {notice.unitTypes?.length ? (
+        <>
+          <View style={{ height: Spacing.lg }} />
+          <Divider />
+          <H right={`총 ${notice.unitTypes.reduce((a, u) => a + u.units, 0)}세대`}>주택형별 공급</H>
+          <View style={styles.pad}>
+            <Table
+              firstWide
+              head={['주택형', '전용(㎡)', '세대', '보증금(만)', '월세(만)']}
+              rows={notice.unitTypes.map((u) => [u.name, u.area, u.units, money(u.deposit), u.rent || '-'])}
+            />
           </View>
-        );
-      })}
+        </>
+      ) : null}
+      <View style={{ height: Spacing.xl }} />
+    </View>
+  );
+}
+
+function EligibilityTab({ notice }: { notice: Notice }) {
+  const t = useTheme();
+  const rows = incomeTable();
+  return (
+    <View>
+      {notice.targets.length ? (
+        <>
+          <H>공급 대상</H>
+          <View style={[styles.pad, styles.chips]}>
+            {notice.targets.map((x) => (
+              <View key={x} style={[styles.chip, { backgroundColor: t.fill }]}>
+                <Text style={[Type.captionStrong, { color: t.textSecondary }]}>{x}</Text>
+              </View>
+            ))}
+          </View>
+        </>
+      ) : null}
+
+      <H right="일반 기준 요약">{`${notice.type} 신청 자격`}</H>
+      <View style={[styles.pad, { gap: 6 }]}>
+        {eligibilitySummary(notice.type).map((line) => (
+          <View key={line} style={styles.bullet}>
+            <View style={[styles.dot, { backgroundColor: t.textTertiary }]} />
+            <Text style={[Type.body, { color: t.text, flex: 1 }]}>{line}</Text>
+          </View>
+        ))}
+      </View>
+
+      <View style={{ height: Spacing.lg }} />
+      <Divider />
+      <H right="월평균소득, 만원">가구원수별 소득 기준</H>
+      <View style={styles.pad}>
+        <Table
+          head={['가구원', '50%', '70%', '100%']}
+          rows={rows.map((r) => [`${r.size}인`, ...r.values.map((v) => v.toLocaleString())])}
+        />
+        <Text style={[Type.caption, { color: t.textTertiary, marginTop: 6 }]}>
+          예시 근사치예요. 해당 연도 공고문의 기준표를 꼭 확인하세요.
+        </Text>
+      </View>
+
+      <Pressable
+        onPress={() => router.push('/check')}
+        style={({ pressed }) => [styles.checkCta, { backgroundColor: t.primarySoft }, pressScale(pressed)]}>
+        <Text style={{ fontSize: 22 }}>🙋</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={[Type.bodyStrong, { color: t.text }]}>내 조건으로 신청할 수 있을까?</Text>
+          <Text style={[Type.caption, { color: t.textSecondary }]}>소득·자산을 넣으면 바로 알려드려요</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={16} color={t.primary} />
+      </Pressable>
+    </View>
+  );
+}
+
+function ScheduleTab({ notice }: { notice: Notice }) {
+  const t = useTheme();
+  const sample = isSampleNotice(notice);
+  const rows = [
+    { k: '공고일', v: formatDate(notice.announceDate), date: notice.announceDate },
+    sample
+      ? { k: '접수기간', v: `${formatDate(notice.applyStart)} ~ ${formatDate(notice.applyEnd)}`, date: notice.applyEnd }
+      : { k: '접수 마감', v: formatDate(notice.applyEnd), date: notice.applyEnd },
+    ...(notice.winnerDate ? [{ k: '당첨자 발표', v: formatDate(notice.winnerDate), date: notice.winnerDate }] : []),
+  ];
+  // 아직 지나지 않은 첫 일정 = 다음 일정
+  const nextIdx = rows.findIndex((r) => daysUntil(r.date) >= 0);
+  return (
+    <View>
+      <H>공급 일정</H>
+      <View style={styles.pad}>
+        <View style={[styles.table, { borderColor: t.border }]}>
+          {rows.map((r, i) => {
+            const next = i === nextIdx;
+            return (
+              <View
+                key={r.k}
+                style={[
+                  styles.tr,
+                  i < rows.length - 1 && { borderBottomColor: t.border, borderBottomWidth: StyleSheet.hairlineWidth },
+                ]}>
+                <Text style={[Type.captionStrong, styles.th, { backgroundColor: t.subtle, color: t.textSecondary }]}>
+                  {r.k}
+                </Text>
+                <Text style={[next ? Type.bodyStrong : Type.body, styles.tdLeft, { color: next ? t.primary : t.text }]}>
+                  {r.v}
+                  {next ? '  · 다음 일정' : ''}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
+      </View>
+
+      <View style={{ height: Spacing.lg }} />
+      <Divider />
+      <H>접수 방법</H>
+      <InfoRow label="접수" value="공급기관 청약센터 (인터넷)" />
+      <InfoRow label="주소" value={notice.url.replace(/^https?:\/\//, '')} />
+      <Text style={[Type.caption, styles.pad, { color: t.textTertiary, marginTop: 4 }]}>
+        방문 접수·문의처는 공고 원문에서 확인하세요.
+      </Text>
+      <View style={{ height: Spacing.xl }} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  head: { gap: 8, paddingHorizontal: Spacing.page, paddingTop: Spacing.sm, paddingBottom: Spacing.xl },
-  badges: { flexDirection: 'row', gap: 6, alignItems: 'center' },
+  pad: { paddingHorizontal: Spacing.page },
+  head: { gap: 8, paddingHorizontal: Spacing.page, paddingTop: Spacing.md, paddingBottom: Spacing.lg },
+  headTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  regionBox: { borderWidth: 1, paddingHorizontal: 6, height: 22, justifyContent: 'center', borderRadius: 4 },
+  provider: { marginLeft: 'auto' },
+  dates: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 2 },
+  actions: { flexDirection: 'row', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, height: 46 },
+  action: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: '100%' },
+  actionLine: { width: 1, height: 18 },
+  tabs: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, paddingHorizontal: Spacing.sm },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 46 },
+  tabBar: { position: 'absolute', bottom: 0, left: 16, right: 16, height: 2, borderRadius: 1 },
   banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
-    marginHorizontal: Spacing.lg,
-    marginBottom: Spacing.xl,
-    padding: Spacing.lg,
-    borderRadius: Radius.lg,
-  },
-  bannerEmoji: { fontSize: 30 },
-  timeline: { paddingHorizontal: Spacing.page, paddingTop: Spacing.xs },
-  step: { flexDirection: 'row', gap: Spacing.md },
-  rail: { width: 12, alignItems: 'center' },
-  node: { width: 8, height: 8, borderRadius: 4, marginTop: 7 },
-  nodeNext: { width: 12, height: 12, borderRadius: 6, marginTop: 5 },
-  line: { flex: 1, width: 2, marginVertical: 3 },
-  stepBody: { flex: 1, flexDirection: 'row', justifyContent: 'space-between', paddingBottom: Spacing.lg },
-  reminder: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     marginHorizontal: Spacing.lg,
+    marginTop: Spacing.lg,
+    marginBottom: Spacing.md,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 12,
+    borderRadius: Radius.md,
+  },
+  h: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.page,
+    paddingTop: Spacing.xl,
+    paddingBottom: Spacing.sm,
+  },
+  table: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.sm, overflow: 'hidden' },
+  tr: { flexDirection: 'row', alignItems: 'stretch', borderBottomWidth: 0 },
+  td: { paddingVertical: 9, paddingHorizontal: 4, textAlign: 'center' },
+  th: { width: 92, paddingVertical: 11, paddingHorizontal: 10 },
+  tdLeft: { flex: 1, paddingVertical: 10, paddingHorizontal: 12 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chip: { paddingHorizontal: 10, height: 28, borderRadius: Radius.pill, justifyContent: 'center' },
+  bullet: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  dot: { width: 4, height: 4, borderRadius: 2, marginTop: 8 },
+  checkCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginHorizontal: Spacing.lg,
+    marginTop: Spacing.xl,
+    marginBottom: Spacing.xl,
     padding: Spacing.md,
     borderRadius: Radius.md,
   },
-  targets: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: Spacing.page },
-  target: { paddingHorizontal: 12, height: 32, borderRadius: Radius.pill, justifyContent: 'center' },
-  note: { paddingHorizontal: Spacing.page, marginTop: Spacing.xxl },
-  favBtn: { width: 56, height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  disclaimer: { marginHorizontal: Spacing.lg, padding: Spacing.md, borderRadius: Radius.md, gap: 4 },
 });

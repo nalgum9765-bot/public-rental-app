@@ -171,3 +171,42 @@ export function checkEligibility(p: Profile): EligibilityResult[] {
   const order: Verdict[] = ['eligible', 'maybe', 'ineligible'];
   return results.sort((a, b) => order.indexOf(a.verdict) - order.indexOf(b.verdict));
 }
+
+/** 상세 화면용 유형별 자격 요약 (위 예시 기준값 기반, 실제 공고문이 우선) */
+export function eligibilitySummary(type: HousingType): string[] {
+  const won = (v: number) =>
+    v >= 10000 ? `${Math.floor(v / 10000)}억 ${(v % 10000).toLocaleString()}만원` : `${v.toLocaleString()}만원`;
+  const asset = (v: number) => `총자산 ${won(v)} 이하 · 자동차 ${LIMITS.car.toLocaleString()}만원 이하`;
+  switch (type) {
+    case '영구임대':
+      return [
+        '생계·의료급여 수급자, 국가유공자, 한부모가족 등 우선',
+        '무주택 세대구성원',
+        asset(LIMITS.assetsPermanent),
+      ];
+    case '국민임대':
+      return ['무주택 세대구성원', '소득 70% 이하 (1인 90%, 2인 80%)', asset(LIMITS.assetsGeneral)];
+    case '행복주택':
+      return [
+        '청년(19~39세)·대학생·신혼부부·고령자 등',
+        '소득 100% 이하 (신혼 맞벌이 120%)',
+        `청년 ${asset(LIMITS.assetsYouth)}`,
+      ];
+    case '통합공공임대':
+      return ['무주택 세대구성원', '소득 150% 이하 (1인 170%, 2인 160%)', asset(LIMITS.assetsGeneral)];
+    case '매입임대':
+      return ['청년·신혼부부·수급자 등 유형별 상이', '청년 소득 100% 이하', `청년 ${asset(LIMITS.assetsYouth)}`];
+    case '전세임대':
+      return ['청년·신혼부부·수급자 등 유형별 상이', '본인이 찾은 주택을 공급기관이 전세계약'];
+    case '장기전세':
+      return ['무주택 세대구성원', '전용면적별 소득·자산 기준 상이'];
+  }
+}
+
+/** 가구원수별 월평균소득 기준표 (예시 근사치, 만원) */
+export function incomeTable(percents: number[] = [50, 70, 100]): { size: number; values: number[] }[] {
+  return [1, 2, 3, 4].map((size) => ({
+    size,
+    values: percents.map((p) => Math.round((BASE_INCOME_100[size] * p) / 100)),
+  }));
+}

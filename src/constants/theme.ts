@@ -75,15 +75,15 @@ const keepAll = (Platform.OS === 'web' ? { wordBreak: 'keep-all' } : {}) as Text
 
 /** 글자 스타일 단계 (한글은 자간을 살짝 좁히면 더 단정해 보임) */
 const BaseType = {
-  display: { fontFamily: Font.bold, fontSize: 28, lineHeight: 38, letterSpacing: -0.8 },
-  title: { fontFamily: Font.bold, fontSize: 24, lineHeight: 33, letterSpacing: -0.7 },
-  heading: { fontFamily: Font.bold, fontSize: 20, lineHeight: 28, letterSpacing: -0.5 },
-  subheading: { fontFamily: Font.semibold, fontSize: 17, lineHeight: 25, letterSpacing: -0.4 },
-  body: { fontFamily: Font.medium, fontSize: 15, lineHeight: 22, letterSpacing: -0.2 },
-  bodyStrong: { fontFamily: Font.semibold, fontSize: 15, lineHeight: 22, letterSpacing: -0.2 },
-  caption: { fontFamily: Font.medium, fontSize: 13, lineHeight: 18, letterSpacing: -0.1 },
-  captionStrong: { fontFamily: Font.semibold, fontSize: 13, lineHeight: 18, letterSpacing: -0.1 },
-  tiny: { fontFamily: Font.semibold, fontSize: 11, lineHeight: 15, letterSpacing: 0 },
+  display: { fontFamily: Font.bold, fontSize: 22, lineHeight: 30, letterSpacing: -0.6 },
+  title: { fontFamily: Font.bold, fontSize: 19, lineHeight: 27, letterSpacing: -0.5 },
+  heading: { fontFamily: Font.bold, fontSize: 17, lineHeight: 24, letterSpacing: -0.4 },
+  subheading: { fontFamily: Font.semibold, fontSize: 15, lineHeight: 22, letterSpacing: -0.3 },
+  body: { fontFamily: Font.medium, fontSize: 14, lineHeight: 20, letterSpacing: -0.2 },
+  bodyStrong: { fontFamily: Font.semibold, fontSize: 14, lineHeight: 20, letterSpacing: -0.2 },
+  caption: { fontFamily: Font.medium, fontSize: 12, lineHeight: 17, letterSpacing: -0.1 },
+  captionStrong: { fontFamily: Font.semibold, fontSize: 12, lineHeight: 17, letterSpacing: -0.1 },
+  tiny: { fontFamily: Font.semibold, fontSize: 11, lineHeight: 14, letterSpacing: 0 },
 } satisfies Record<string, TextStyle>;
 
 export const Type = Object.fromEntries(Object.entries(BaseType).map(([k, v]) => [k, { ...v, ...keepAll }])) as Record<
@@ -98,7 +98,7 @@ export const Spacing = {
   lg: 16,
   xl: 20,
   xxl: 28,
-  page: 24, // 화면 좌우 여백
+  page: 20, // 화면 좌우 여백
 } as const;
 
 export const Radius = {

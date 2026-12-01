@@ -16,9 +16,10 @@ export function formatMoney(range: [number, number]): string {
   return `${fmt(range[0])}~${fmt(range[1])}원`;
 }
 
-/** 한 줄 요약: 유형 · 지역 · 월세 (호수 등은 상세에서) */
+/** 한 줄 요약: 유형 · 지역 · 모집 호수 · 월세 */
 function metaLine(n: Notice): string {
   const parts = [n.type, n.region === '기타' ? n.address.split(' ')[0] : n.region];
+  if (n.units) parts.push(`모집 ${n.units.toLocaleString()}`);
   if (n.rent) parts.push(n.rent[1] === 0 ? '전세형' : `월 ${n.rent[0]}~${n.rent[1]}만`);
   return parts.join(' · ');
 }
@@ -78,12 +79,12 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.lg,
+    gap: Spacing.md,
     paddingHorizontal: Spacing.page,
-    paddingVertical: 14,
+    paddingVertical: 11,
   },
-  dday: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  ddayBig: { ...Type.bodyStrong, fontFamily: 'Pretendard-Bold', fontSize: 16, lineHeight: 19 },
+  dday: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  ddayBig: { ...Type.bodyStrong, fontFamily: 'Pretendard-Bold', fontSize: 14, lineHeight: 17 },
   ddaySmall: { ...Type.tiny, fontSize: 10, lineHeight: 13, opacity: 0.85 },
   body: { flex: 1, gap: 2 },
 });
