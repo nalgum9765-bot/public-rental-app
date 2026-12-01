@@ -10,6 +10,7 @@ import { BottomCTA, Divider, EmptyState, InfoRow, PrimaryButton, pressScale, Sta
 import { Radius, Spacing, Type } from '@/constants/theme';
 import { useFavorites } from '@/context/favorites';
 import { useNotices } from '@/context/notices';
+import { useProfile } from '@/context/profile';
 import { useToast } from '@/context/toast';
 import { displayTitle, isSampleNotice, type Notice } from '@/data/notices';
 import { useTheme } from '@/hooks/use-theme';
@@ -25,10 +26,12 @@ export default function NoticeDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const { isFavorite, toggle, saved: savedList } = useFavorites();
+  const { isFavorite, toggle, saved: savedList, hasReminder } = useFavorites();
   const { getById, loading } = useNotices();
   const toast = useToast();
   const [tab, setTab] = useState<Tab>('요약');
+  const { profile } = useProfile();
+  const hasProfile = profile !== null;
   const notice = getById(id) ?? savedList.find((n) => n.id === id);
 
   // 알림을 눌러 바로 들어온 경우 공고 목록을 아직 불러오는 중일 수 있음
@@ -94,10 +97,11 @@ export default function NoticeDetailScreen() {
               accessibilityRole="button">
               <Ionicons name={saved ? 'heart' : 'heart-outline'} size={18} color={saved ? t.danger : t.textSecondary} />
               <Text style={[Type.captionStrong, { color: saved ? t.danger : t.textSecondary }]}>
-                {saved ? '관심공고 저장됨' : '관심공고 저장'}
+                {saved ? (hasReminder(notice.id) ? '저장됨 · 🔔 알림 예약' : '저장됨 · 알림 없음') : '관심공고 저장'}
               </Text>
             </Pressable>
           </View>
+          <MyEligibility notice={notice} />
         </View>
 
         {/* 탭 (위에 붙어 따라옴) */}
@@ -135,7 +139,12 @@ export default function NoticeDetailScreen() {
       </ScrollView>
 
       <BottomCTA>
-        <PrimaryButton label="자격진단" variant="gray" onPress={() => router.push('/check')} style={{ flex: 1 }} />
+        <PrimaryButton
+          label={hasProfile ? '내 진단 보기' : '자격진단'}
+          variant="gray"
+          onPress={() => router.push('/check')}
+          style={{ flex: 1 }}
+        />
         <PrimaryButton
           label="공고 원문 보기"
           onPress={() => WebBrowser.openBrowserAsync(notice.url)}
@@ -143,6 +152,58 @@ export default function NoticeDetailScreen() {
         />
       </BottomCTA>
     </View>
+  );
+}
+
+/** 받침에 따라 은/는 (전세임대는, 국민임대는, 장기전세는) */
+function withTopic(word: string): string {
+  const code = word.charCodeAt(word.length - 1) - 0xac00;
+  const hasFinal = code >= 0 && code <= 11171 && code % 28 !== 0;
+  return `${word}${hasFinal ? '은' : '는'}`;
+}
+
+/** 자격진단 결과가 있으면 이 공고 유형에 대한 내 자격을 한 줄로 */
+function MyEligibility({ notice }: { notice: Notice }) {
+  const t = useTheme();
+  const { profile, results } = useProfile();
+  const r = results?.find((x) => x.type === notice.type);
+
+  let icon: 'checkmark-circle' | 'alert-circle' | 'close-circle' | 'person-circle-outline' = 'person-circle-outline';
+  let color: string = t.textSecondary;
+  let title = '내 조건으로 신청할 수 있을까요?';
+  let sub: string | null = '1분 자격진단으로 확인해 보세요';
+  if (profile && !r) {
+    title = `${withTopic(notice.type)} 아직 자격진단을 지원하지 않아요`;
+    sub = '신청자격은 공고 원문에서 확인하세요';
+  } else if (r?.verdict === 'eligible') {
+    icon = 'checkmark-circle';
+    color = t.open;
+    title = `내 조건으로 신청할 수 있어요${r.track ? ` · ${r.track}` : ''}`;
+    sub = '간이 진단이에요. 세부 조건은 원문을 확인하세요';
+  } else if (r?.verdict === 'maybe') {
+    icon = 'alert-circle';
+    color = t.upcoming;
+    title = '추가 자격 확인이 필요해요';
+    sub = r.reasons.find((x) => x.startsWith('·'))?.replace(/^·\s*/, '') ?? null;
+  } else if (r) {
+    icon = 'close-circle';
+    color = t.danger;
+    title = '내 조건으로는 신청이 어려워요';
+    sub = r.reasons.find((x) => x.startsWith('✗'))?.replace(/^✗\s*/, '') ?? null;
+  }
+
+  return (
+    <Pressable
+      onPress={() => router.push('/check')}
+      style={({ pressed }) => [styles.mine, { borderTopColor: t.border }, pressed && { backgroundColor: t.pressed }]}
+      accessibilityRole="button">
+      <Ionicons name={icon} size={18} color={color} />
+      <View style={{ flex: 1 }}>
+        <Text style={[Type.captionStrong, { color }]}>{title}</Text>
+        {sub ? <Text style={[Type.caption, { color: t.textSecondary }]}>{sub}</Text> : null}
+      </View>
+      <Ionicons name="chevron-forward" size={14} color={t.textTertiary} />
+    </Pressable>
   );
 }
 
@@ -366,6 +427,14 @@ const styles = StyleSheet.create({
   regionBox: { borderWidth: 1, paddingHorizontal: 6, height: 22, justifyContent: 'center', borderRadius: 4 },
   provider: { marginLeft: 'auto' },
   dates: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 2 },
+  mine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: Spacing.page,
+    paddingVertical: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
   actions: { flexDirection: 'row', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, height: 46 },
   action: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: '100%' },
   actionLine: { width: 1, height: 18 },

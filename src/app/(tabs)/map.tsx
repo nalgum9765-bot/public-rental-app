@@ -2,18 +2,24 @@ import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { FilterSheet } from '@/components/filter-sheet';
 import { NoticeMap } from '@/components/notice-map';
 import { Chip } from '@/components/ui';
 import { Spacing, Type } from '@/constants/theme';
 import { useNotices } from '@/context/notices';
+import { useRegion } from '@/context/region';
 import { useTheme } from '@/hooks/use-theme';
 import { STATUS_LABEL, getStatus, type NoticeStatus } from '@/lib/date';
 
 export default function MapScreen() {
   const t = useTheme();
-  const { notices } = useNotices();
+  const { notices: all } = useNotices();
+  const { region, setRegion } = useRegion();
   const [status, setStatus] = useState<NoticeStatus | null>('open');
+  const [sheetOpen, setSheetOpen] = useState(false);
 
+  // 홈·공고 탭과 같은 지역만 표시
+  const notices = useMemo(() => all.filter((n) => !region || n.region === region), [all, region]);
   const visible = useMemo(
     () => notices.filter((n) => !status || getStatus(n.applyStart, n.applyEnd) === status),
     [notices, status],
@@ -23,10 +29,18 @@ export default function MapScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: t.background }]}>
-      <NoticeMap notices={visible} />
+      {/* 지역을 바꾸면 그 지역으로 지도를 다시 맞춤 */}
+      <NoticeMap key={region ?? 'all'} notices={visible} fit={Boolean(region)} />
 
       <SafeAreaView edges={['top']} style={styles.overlay} pointerEvents="box-none">
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+          <Chip
+            label={region ?? '전국'}
+            icon="location-outline"
+            selected={false}
+            onPress={() => setSheetOpen(true)}
+            floating
+          />
           <Chip label={`전체 ${notices.length}`} selected={!status} onPress={() => setStatus(null)} floating />
           {(['open', 'upcoming', 'closed'] as const).map((s) => (
             <Chip
@@ -46,6 +60,16 @@ export default function MapScreen() {
           </Text>
         </View>
       </SafeAreaView>
+      <FilterSheet
+        regionOnly
+        visible={sheetOpen}
+        value={{ region, type: null }}
+        onClose={() => setSheetOpen(false)}
+        onApply={(v) => {
+          setRegion(v.region);
+          setSheetOpen(false);
+        }}
+      />
     </View>
   );
 }

@@ -29,7 +29,7 @@ function detailLine(n: Notice): string {
 }
 
 /** 공고 목록의 한 줄: 유형·지역 / 제목 / 접수·세대·월세, 오른쪽에 D-day */
-export function NoticeCard({ notice }: { notice: Notice }) {
+export function NoticeCard({ notice, note }: { notice: Notice; note?: { text: string; color: string } }) {
   const t = useTheme();
   const { isFavorite, toggle } = useFavorites();
   const toast = useToast();
@@ -69,6 +69,7 @@ export function NoticeCard({ notice }: { notice: Notice }) {
           <Text style={[Type.caption, { color: t.textSecondary }]} numberOfLines={1}>
             {detailLine(notice)}
           </Text>
+          {note ? <Text style={[Type.captionStrong, { color: note.color }]}>{note.text}</Text> : null}
         </View>
 
         <View style={styles.side}>

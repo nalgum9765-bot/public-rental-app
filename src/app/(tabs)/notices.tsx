@@ -1,12 +1,21 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  FlatList,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type TextInputInstance,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FilterSheet, type ListFilter } from '@/components/filter-sheet';
 import { NoticeCard } from '@/components/notice-card';
-import { Chip, EmptyState } from '@/components/ui';
+import { Chip, EmptyState, RowSkeleton } from '@/components/ui';
 import { Radius, Spacing, Type } from '@/constants/theme';
 import { useNotices } from '@/context/notices';
 import { useProfile } from '@/context/profile';
@@ -23,7 +32,8 @@ type StatusFilter = NoticeStatus | 'soon' | 'mine' | '';
 export default function NoticesTab() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ status?: string }>();
+  const params = useLocalSearchParams<{ status?: string; focus?: string }>();
+  const searchRef = useRef<TextInputInstance>(null);
   const status = (params.status ?? '') as StatusFilter;
   const setStatus = (s: StatusFilter) => router.setParams({ status: s });
   const { notices, source, loading, refresh } = useNotices();
@@ -52,6 +62,17 @@ export default function NoticesTab() {
     );
   }, [notices, region, type, status, eligibleTypes, query]);
 
+  // 홈 검색창에서 넘어오면 바로 입력할 수 있게 커서를 둠
+  useEffect(() => {
+    if (params.focus !== '1') return;
+    // 화면 전환이 끝난 뒤 커서를 두고, 그다음 표시를 지움 (지우는 게 먼저면 예약이 취소됨)
+    const id = setTimeout(() => {
+      searchRef.current?.focus();
+      router.setParams({ focus: '' });
+    }, 250);
+    return () => clearTimeout(id);
+  }, [params.focus]);
+
   const filterLabel = [region, type].filter(Boolean).join(' · ') || '지역·유형';
   const filterCount = (region ? 1 : 0) + (type ? 1 : 0);
 
@@ -61,6 +82,7 @@ export default function NoticesTab() {
       <View style={[styles.search, { backgroundColor: t.fill }]}>
         <Ionicons name="search" size={17} color={t.textTertiary} />
         <TextInput
+          ref={searchRef}
           value={query}
           onChangeText={setQuery}
           placeholder="단지명, 지역, 청년·신혼부부로 검색"
@@ -116,7 +138,15 @@ export default function NoticesTab() {
         renderItem={({ item }) => <NoticeCard notice={item} />}
         ListHeaderComponent={header}
         ListEmptyComponent={
-          <EmptyState emoji="🧐" title="조건에 맞는 공고가 없어요" description="지역이나 필터를 바꿔보세요" />
+          loading && notices.length === 0 ? (
+            <View>
+              {[0, 1, 2, 3, 4].map((k) => (
+                <RowSkeleton key={k} />
+              ))}
+            </View>
+          ) : (
+            <EmptyState emoji="🧐" title="조건에 맞는 공고가 없어요" description="지역이나 필터를 바꿔보세요" />
+          )
         }
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"

@@ -6,7 +6,7 @@ import type { Notice } from '@/data/notices';
 import { useTheme } from '@/hooks/use-theme';
 
 /** react-native-maps는 웹을 지원하지 않으므로 웹에서는 목록으로 대체 */
-export function NoticeMap({ notices }: { notices: Notice[] }) {
+export function NoticeMap({ notices }: { notices: Notice[]; fit?: boolean }) {
   const t = useTheme();
   return (
     <ScrollView contentContainerStyle={styles.content}>

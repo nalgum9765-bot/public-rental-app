@@ -46,6 +46,13 @@ export default function TabLayout() {
       <Tabs.Screen
         name="notices"
         options={{ title: '공고', tabBarIcon: icon('document-text-outline', 'document-text') }}
+        // 하단 탭으로 들어오면 이전 필터 없이 '전체'부터 (홈의 '전체보기'는 상태를 넘겨서 들어옴)
+        listeners={({ navigation }) => ({
+          tabPress: (e) => {
+            e.preventDefault();
+            navigation.navigate('notices', { status: '' });
+          },
+        })}
       />
       <Tabs.Screen name="map" options={{ title: '지도', tabBarIcon: icon('map-outline', 'map'), headerShown: false }} />
       <Tabs.Screen

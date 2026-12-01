@@ -1,13 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { usePermission } from '@/context/permission';
 import type { Notice } from '@/data/notices';
-import {
-  cancelReminder,
-  ensurePermission,
-  notificationsSupported,
-  scheduleDeadlineReminder,
-} from '@/lib/notifications';
+import { getStatus } from '@/lib/date';
+import { cancelReminder, notificationsSupported, scheduleDeadlineReminder } from '@/lib/notifications';
 
 const STORAGE_KEY = 'favorites:v2';
 
@@ -21,6 +18,8 @@ type FavoritesContextValue = {
   hasReminder: (id: string) => boolean;
   /** 저장/해제 토글. 저장 시 마감 알림 예약을 시도하고 결과 메시지를 돌려줌 */
   toggle: (notice: Notice) => Promise<string>;
+  /** 알림을 켠 뒤, 알림 없이 저장된 공고들에 마감 알림을 예약. 예약한 개수 반환 */
+  rescheduleMissing: () => Promise<number>;
 };
 
 const FavoritesContext = createContext<FavoritesContextValue | null>(null);
@@ -34,9 +33,14 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
       .catch(() => {});
   }, []);
 
-  const persist = useCallback((next: FavoriteMap) => {
-    setMap(next);
-    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next)).catch(() => {});
+  const { askForReminders } = usePermission();
+  /** 항상 최신 목록 기준으로 바꾸고 저장 (알림 팝업을 기다리는 사이 다른 변경이 있어도 안전) */
+  const update = useCallback((fn: (prev: FavoriteMap) => FavoriteMap) => {
+    setMap((prev) => {
+      const next = fn(prev);
+      AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next)).catch(() => {});
+      return next;
+    });
   }, []);
 
   const toggle = useCallback(
@@ -44,30 +48,46 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
       if (notice.id in map) {
         const reminderId = map[notice.id].reminderId;
         if (reminderId) await cancelReminder(reminderId).catch(() => {});
-        const { [notice.id]: _removed, ...rest } = map;
-        persist(rest);
+        update(({ [notice.id]: _removed, ...rest }) => rest);
         return '관심공고에서 삭제했어요';
       }
 
-      let reminderId: string | null = null;
-      let message = '관심공고에 저장했어요';
+      // 먼저 저장(하트가 바로 채워지게) → 그다음 알림 여부를 묻고 예약
+      update((prev) => ({ ...prev, [notice.id]: { notice, reminderId: null } }));
+      if (!notificationsSupported) return '관심공고에 저장했어요';
       try {
-        if (!notificationsSupported) {
-          // 웹: 알림 미지원 → 저장만
-        } else if (await ensurePermission()) {
-          reminderId = await scheduleDeadlineReminder(notice);
-          if (reminderId) message += ' · 마감 전날 오전 9시에 알려드릴게요';
-        } else {
-          message += ' (알림 권한이 없어 마감 알림은 꺼져 있어요)';
+        if (await askForReminders()) {
+          const reminderId = await scheduleDeadlineReminder(notice);
+          update((prev) => (prev[notice.id] ? { ...prev, [notice.id]: { notice, reminderId } } : prev));
+          return reminderId
+            ? '저장했어요 · 마감 전날 오전 9시에 알려드릴게요'
+            : '저장했어요 · 마감이 너무 가까워 알림은 없어요';
         }
+        return '저장했어요 · 알림은 꺼져 있어요 (관심공고 탭에서 켤 수 있어요)';
       } catch {
-        // 알림 실패해도 저장은 유지
+        return '관심공고에 저장했어요';
       }
-      persist({ ...map, [notice.id]: { notice, reminderId } });
-      return message;
     },
-    [map, persist],
+    [map, update, askForReminders],
   );
+
+  const rescheduleMissing = useCallback(async () => {
+    const scheduled: Record<string, string> = {};
+    for (const [id, f] of Object.entries(map)) {
+      if (f.reminderId || getStatus(f.notice.applyStart, f.notice.applyEnd) === 'closed') continue;
+      const reminderId = await scheduleDeadlineReminder(f.notice).catch(() => null);
+      if (reminderId) scheduled[id] = reminderId;
+    }
+    const count = Object.keys(scheduled).length;
+    if (count) {
+      update((prev) => {
+        const next = { ...prev };
+        for (const [id, rid] of Object.entries(scheduled)) if (next[id]) next[id] = { ...next[id], reminderId: rid };
+        return next;
+      });
+    }
+    return count;
+  }, [map, update]);
 
   const value = useMemo<FavoritesContextValue>(
     () => ({
@@ -76,8 +96,9 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
       isFavorite: (id) => id in map,
       hasReminder: (id) => Boolean(map[id]?.reminderId),
       toggle,
+      rescheduleMissing,
     }),
-    [map, toggle],
+    [map, toggle, rescheduleMissing],
   );
 
   return <FavoritesContext value={value}>{children}</FavoritesContext>;

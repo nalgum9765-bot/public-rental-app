@@ -40,7 +40,7 @@ export function NoticeTile({ notice }: { notice: Notice }) {
         </View>
         <View
           style={[styles.dday, { backgroundColor: urgent ? t.danger : status === 'open' ? t.primary : t.upcoming }]}>
-          <Text style={[Type.tiny, { color: '#fff' }]}>{label}</Text>
+          <Text style={[Type.tiny, { color: dark ? '#0D1726' : '#fff' }]}>{label}</Text>
         </View>
       </View>
       <Text

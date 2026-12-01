@@ -64,6 +64,7 @@ python3 scripts/make-icons.py   # 앱 아이콘·스플래시 이미지 다시 �
 
 - 글꼴: [Pretendard](https://github.com/orioncactus/pretendard) (SIL Open Font License 1.1) — `assets/fonts/`
 - 색·글자 크기·간격은 `src/constants/theme.ts` 한 곳에서 관리합니다 (라이트/다크 모드).
+- **글자 크기 상한**: 지금 크기(본문 14, 설명 12, 제목 15~22)보다 키우지 않아요. 강조는 굵기·색으로.
 - 공통 부품(칩, 버튼, 카드 등)은 `src/components/ui.tsx`
 
 ## 폴더 구조

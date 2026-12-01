@@ -14,12 +14,30 @@ const KOREA_REGION = {
   longitudeDelta: 4.2,
 };
 
-export function NoticeMap({ notices }: { notices: Notice[] }) {
+/** 표시할 공고들이 다 들어오는 지도 영역 */
+function fitRegion(notices: Notice[]) {
+  const pts = notices.filter((n) => n.latitude !== undefined && n.longitude !== undefined);
+  if (!pts.length) return KOREA_REGION;
+  const lats = pts.map((n) => n.latitude!);
+  const lngs = pts.map((n) => n.longitude!);
+  const [minLat, maxLat, minLng, maxLng] = [Math.min(...lats), Math.max(...lats), Math.min(...lngs), Math.max(...lngs)];
+  return {
+    latitude: (minLat + maxLat) / 2,
+    longitude: (minLng + maxLng) / 2,
+    latitudeDelta: Math.max(0.12, (maxLat - minLat) * 1.6),
+    longitudeDelta: Math.max(0.12, (maxLng - minLng) * 1.6),
+  };
+}
+
+export function NoticeMap({ notices, fit }: { notices: Notice[]; fit?: boolean }) {
   const t = useTheme();
   const pinColor = { open: t.open, upcoming: t.upcoming, closed: t.closed };
 
   return (
-    <MapView style={StyleSheet.absoluteFill} initialRegion={KOREA_REGION} showsUserLocation={false}>
+    <MapView
+      style={StyleSheet.absoluteFill}
+      initialRegion={fit ? fitRegion(notices) : KOREA_REGION}
+      showsUserLocation={false}>
       {notices.map((n) =>
         n.latitude === undefined || n.longitude === undefined ? null : (
           <Marker

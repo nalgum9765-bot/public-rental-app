@@ -346,4 +346,43 @@ const styles = StyleSheet.create({
   },
   empty: { alignItems: 'center', paddingVertical: 64, paddingHorizontal: Spacing.page, gap: 8 },
   emoji: { fontSize: 44, marginBottom: 6 },
+  skRow: {
+    flexDirection: 'row',
+    gap: Spacing.md,
+    marginLeft: Spacing.page,
+    paddingRight: Spacing.page,
+    paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
 });
+
+/** 불러오는 중 자리 표시 (회색 상자) */
+export function Skeleton({
+  width,
+  height,
+  radius = 8,
+  style,
+}: {
+  width: number | `${number}%`;
+  height: number;
+  radius?: number;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const t = useTheme();
+  return <View style={[{ width, height, borderRadius: radius, backgroundColor: t.fill }, style]} />;
+}
+
+/** 목록 한 줄 모양의 자리 표시 */
+export function RowSkeleton() {
+  const t = useTheme();
+  return (
+    <View style={[styles.skRow, { borderBottomColor: t.border }]}>
+      <View style={{ flex: 1, gap: 6 }}>
+        <Skeleton width={90} height={12} />
+        <Skeleton width="80%" height={16} />
+        <Skeleton width="60%" height={12} />
+      </View>
+      <Skeleton width={40} height={18} />
+    </View>
+  );
+}

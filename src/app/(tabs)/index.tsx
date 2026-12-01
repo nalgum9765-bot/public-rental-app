@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FilterSheet } from '@/components/filter-sheet';
 import { NoticeTile } from '@/components/notice-tile';
-import { Divider, pressScale } from '@/components/ui';
+import { Divider, pressScale, Skeleton } from '@/components/ui';
 import { Font, Radius, Spacing, Type } from '@/constants/theme';
 import { useFavorites } from '@/context/favorites';
 import { useNotices } from '@/context/notices';
@@ -23,7 +23,8 @@ type IconName = ComponentProps<typeof Ionicons>['name'];
 export default function HomeScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const { notices, source } = useNotices();
+  const { notices, source, loading } = useNotices();
+  const initialLoading = loading && notices.length === 0; // 첫 로딩: 0건 대신 자리 표시
   const { region, setRegion } = useRegion();
   const { profile, eligibleTypes } = useProfile();
   const { saved } = useFavorites();
@@ -42,7 +43,10 @@ export default function HomeScreen() {
   const savedOpen = saved.filter((n) => getStatus(n.applyStart, n.applyEnd) !== 'closed').length;
   const regionName = region ?? '전국';
 
-  const toList = (status: string): Href => ({ pathname: '/notices', params: { status } });
+  const toList = (status: string, focus = false): Href => ({
+    pathname: '/notices',
+    params: { status, ...(focus ? { focus: '1' } : {}) },
+  });
 
   return (
     <View style={{ flex: 1, backgroundColor: t.background }}>
@@ -68,7 +72,10 @@ export default function HomeScreen() {
             <Text style={[Type.display, { color: t.text }]}>{regionName}</Text>
             <Ionicons name="chevron-down" size={20} color={t.text} />
           </Pressable>
-          <Pressable onPress={() => router.navigate(toList(''))} style={[styles.search, { backgroundColor: t.fill }]}>
+          <Pressable
+            onPress={() => router.navigate(toList('', true))}
+            accessibilityRole="search"
+            style={[styles.search, { backgroundColor: t.fill }]}>
             <Ionicons name="search" size={17} color={t.textTertiary} />
             <Text style={[Type.body, { color: t.textTertiary }]}>단지명, 지역, 청년·신혼부부로 검색</Text>
           </Pressable>
@@ -82,6 +89,7 @@ export default function HomeScreen() {
             sub={soonCount ? `3일 내 마감 ${soonCount}` : '마감 임박 없음'}
             subColor={soonCount ? t.danger : t.textTertiary}
             accent={t.primary}
+            loading={initialLoading}
             onPress={() => router.navigate(toList('open'))}
           />
           <Stat
@@ -89,6 +97,7 @@ export default function HomeScreen() {
             value={upcoming.length}
             sub={upcoming[0] ? `${formatDate(upcoming[0].applyStart)} 시작` : '예정 없음'}
             accent={t.text}
+            loading={initialLoading}
             onPress={() => router.navigate(toList('upcoming'))}
           />
           <Stat
@@ -110,21 +119,39 @@ export default function HomeScreen() {
 
         <Divider />
 
-        {mine.length ? (
+        {initialLoading ? (
+          <View style={{ paddingTop: Spacing.xl }}>
+            <Skeleton width={160} height={20} style={{ marginLeft: Spacing.page, marginBottom: Spacing.md }} />
+            <View style={styles.tiles}>
+              {[0, 1, 2].map((k) => (
+                <View key={k} style={{ width: 142, gap: 8 }}>
+                  <Skeleton width={142} height={92} radius={12} />
+                  <Skeleton width={120} height={14} />
+                  <Skeleton width={80} height={12} />
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : null}
+        {initialLoading ? null : mine.length ? (
           <Shelf title="나에게 맞는 공고" items={mine} onMore={() => router.navigate(toList('mine'))} />
         ) : null}
-        <Shelf
-          title="지금 신청할 수 있어요"
-          items={open}
-          empty={`${regionName}에 접수중인 공고가 없어요`}
-          onMore={() => router.navigate(toList('open'))}
-        />
-        <Shelf
-          title="곧 접수가 시작돼요"
-          items={upcoming}
-          empty="예정된 공고가 없어요"
-          onMore={() => router.navigate(toList('upcoming'))}
-        />
+        {initialLoading ? null : (
+          <>
+            <Shelf
+              title="지금 신청할 수 있어요"
+              items={open}
+              empty={`${regionName}에 접수중인 공고가 없어요`}
+              onMore={() => router.navigate(toList('open'))}
+            />
+            <Shelf
+              title="곧 접수가 시작돼요"
+              items={upcoming}
+              empty="예정된 공고가 없어요"
+              onMore={() => router.navigate(toList('upcoming'))}
+            />
+          </>
+        )}
         {!profile ? (
           <Pressable
             onPress={() => router.push('/check')}
@@ -166,9 +193,11 @@ function Stat({
   subColor,
   accent,
   onPress,
+  loading,
 }: {
   label: string;
   value: number;
+  loading?: boolean;
   sub: string;
   subColor?: string;
   accent: string;
@@ -182,13 +211,22 @@ function Stat({
       accessibilityLabel={`${label} ${value}건, ${sub}`}
       style={({ pressed }) => [styles.stat, { backgroundColor: t.subtle, borderColor: t.border }, pressScale(pressed)]}>
       <Text style={[Type.caption, { color: t.textSecondary }]}>{label}</Text>
-      <Text style={[styles.statNum, { color: accent }]}>
-        {value}
-        <Text style={[Type.captionStrong, { color: accent }]}>건</Text>
-      </Text>
-      <Text style={[Type.tiny, { color: subColor ?? t.textTertiary }]} numberOfLines={1}>
-        {sub}
-      </Text>
+      {loading ? (
+        <>
+          <Skeleton width={36} height={22} style={{ marginVertical: 2 }} />
+          <Skeleton width={60} height={11} />
+        </>
+      ) : (
+        <>
+          <Text style={[styles.statNum, { color: accent }]}>
+            {value}
+            <Text style={[Type.captionStrong, { color: accent }]}>건</Text>
+          </Text>
+          <Text style={[Type.tiny, { color: subColor ?? t.textTertiary }]} numberOfLines={1}>
+            {sub}
+          </Text>
+        </>
+      )}
     </Pressable>
   );
 }
@@ -295,7 +333,7 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.md,
   },
   more: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  tiles: { gap: 10, paddingHorizontal: Spacing.page },
+  tiles: { flexDirection: 'row', gap: 10, paddingHorizontal: Spacing.page },
   promo: {
     flexDirection: 'row',
     alignItems: 'center',

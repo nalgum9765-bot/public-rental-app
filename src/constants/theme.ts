@@ -1,10 +1,11 @@
 import { Platform, type TextStyle } from 'react-native';
 
+/** 글자색은 흰/옅은 회색 배경에서 대비 4.5:1 이상 (WCAG AA) — 바꿀 때 대비를 다시 확인하세요 */
 export const Colors = {
   light: {
     text: '#191F28',
     textSecondary: '#4E5968',
-    textTertiary: '#8B95A1',
+    textTertiary: '#646E7B',
     background: '#FFFFFF',
     card: '#FFFFFF',
     subtle: '#F9FAFB', // 아주 옅은 박스
@@ -12,24 +13,24 @@ export const Colors = {
     divider: '#F2F4F6', // 구역을 나누는 굵은 띠
     pressed: '#F2F4F6', // 행을 눌렀을 때
     border: '#E5E8EB',
-    primary: '#3182F6',
-    primaryPressed: '#1B64DA',
+    primary: '#1B64DA',
+    primaryPressed: '#1550B8',
     primarySoft: '#E8F3FF',
     onPrimary: '#FFFFFF',
-    open: '#00A661',
+    open: '#007A46',
     openSoft: '#E4F7EE',
-    upcoming: '#F58A00',
+    upcoming: '#A85A00',
     upcomingSoft: '#FFF3E0',
-    closed: '#8B95A1',
+    closed: '#646E7B',
     closedSoft: '#F2F4F6',
-    danger: '#F04452',
+    danger: '#D12836',
     dangerSoft: '#FEECEE',
     tabBar: '#FFFFFF',
   },
   dark: {
     text: '#F2F4F6',
     textSecondary: '#B0B8C1',
-    textTertiary: '#7E8792',
+    textTertiary: '#959EA9',
     background: '#17171C',
     card: '#17171C',
     subtle: '#1E1E24',
@@ -37,15 +38,15 @@ export const Colors = {
     divider: '#101013',
     pressed: '#222229',
     border: '#2C2C35',
-    primary: '#4B96FF',
-    primaryPressed: '#2F7DEB',
+    primary: '#64A6FF',
+    primaryPressed: '#4B96FF',
     primarySoft: '#1A2B45',
-    onPrimary: '#FFFFFF',
+    onPrimary: '#0D1726',
     open: '#2FCB86',
     openSoft: '#123526',
     upcoming: '#FFA53D',
     upcomingSoft: '#3A2911',
-    closed: '#7E8792',
+    closed: '#959EA9',
     closedSoft: '#26262C',
     danger: '#FF6370',
     dangerSoft: '#3A1D21',
@@ -73,7 +74,11 @@ export const FontFiles = {
 /** 웹에서 한글이 글자 단위로 줄바꿈('모\n집')되지 않고 단어 단위로 넘어가게 함 */
 const keepAll = (Platform.OS === 'web' ? { wordBreak: 'keep-all' } : {}) as TextStyle;
 
-/** 글자 스타일 단계 (한글은 자간을 살짝 좁히면 더 단정해 보임) */
+/**
+ * 글자 스타일 단계 (한글은 자간을 살짝 좁히면 더 단정해 보임)
+ * ⚠️ 디자인 규칙: 지금 크기가 상한이에요. 정보가 많은 앱이라 이보다 키우지 않아요 (2026-12 결정).
+ *    본문 14 / 설명 12 / 제목 15~22. 강조가 필요하면 크기 대신 굵기·색으로.
+ */
 const BaseType = {
   display: { fontFamily: Font.bold, fontSize: 22, lineHeight: 30, letterSpacing: -0.6 },
   title: { fontFamily: Font.bold, fontSize: 19, lineHeight: 27, letterSpacing: -0.5 },

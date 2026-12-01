@@ -9,6 +9,7 @@ import { Colors, Font, FontFiles, Type } from '@/constants/theme';
 import { FavoritesProvider } from '@/context/favorites';
 import { NotificationRouter } from '@/components/notification-router';
 import { NoticesProvider } from '@/context/notices';
+import { PermissionProvider } from '@/context/permission';
 import { ProfileProvider } from '@/context/profile';
 import { RegionProvider } from '@/context/region';
 import { useHydrated } from '@/hooks/use-hydrated';
@@ -60,25 +61,27 @@ export default function RootLayout() {
       }}>
       <ToastProvider>
         <NoticesProvider>
-          <FavoritesProvider>
-            <ProfileProvider>
-              <RegionProvider>
-                <NotificationRouter />
-                <Stack
-                  screenOptions={{
-                    headerShadowVisible: false,
-                    headerStyle: { backgroundColor: c.background },
-                    headerTitleStyle: { ...Type.subheading },
-                    headerBackButtonDisplayMode: 'minimal',
-                    headerTintColor: c.text,
-                  }}>
-                  <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                  <Stack.Screen name="notice/[id]" options={{ title: '' }} />
-                  <Stack.Screen name="alerts" options={{ title: '새 공고 알림' }} />
-                </Stack>
-              </RegionProvider>
-            </ProfileProvider>
-          </FavoritesProvider>
+          <PermissionProvider>
+            <FavoritesProvider>
+              <ProfileProvider>
+                <RegionProvider>
+                  <NotificationRouter />
+                  <Stack
+                    screenOptions={{
+                      headerShadowVisible: false,
+                      headerStyle: { backgroundColor: c.background },
+                      headerTitleStyle: { ...Type.subheading },
+                      headerBackButtonDisplayMode: 'minimal',
+                      headerTintColor: c.text,
+                    }}>
+                    <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                    <Stack.Screen name="notice/[id]" options={{ title: '' }} />
+                    <Stack.Screen name="alerts" options={{ title: '새 공고 알림' }} />
+                  </Stack>
+                </RegionProvider>
+              </ProfileProvider>
+            </FavoritesProvider>
+          </PermissionProvider>
         </NoticesProvider>
       </ToastProvider>
     </ThemeProvider>

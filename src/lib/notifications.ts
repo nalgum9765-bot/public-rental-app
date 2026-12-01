@@ -63,3 +63,13 @@ export async function cancelReminder(id: string) {
   if (!notificationsSupported) return;
   await Notifications.cancelScheduledNotificationAsync(id);
 }
+
+export type PermissionState = 'granted' | 'undetermined' | 'denied' | 'unsupported';
+
+/** 현재 알림 권한 상태 (팝업 없이 확인만) */
+export async function getPermissionState(): Promise<PermissionState> {
+  if (!notificationsSupported) return 'unsupported';
+  const p = await Notifications.getPermissionsAsync();
+  if (p.granted) return 'granted';
+  return p.canAskAgain ? 'undetermined' : 'denied';
+}
