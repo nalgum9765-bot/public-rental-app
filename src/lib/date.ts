@@ -57,3 +57,12 @@ export function dDayLabel(applyStart: string, applyEnd: string): string {
   const left = daysUntil(applyEnd);
   return left === 0 ? '오늘 마감' : `마감 D-${left}`;
 }
+
+/** 카드의 큰 D-day 블록용 (위: 큰 글씨, 아래: 설명) */
+export function dDayParts(applyStart: string, applyEnd: string): { big: string; small: string } {
+  const status = getStatus(applyStart, applyEnd);
+  if (status === 'closed') return { big: '마감', small: '접수 종료' };
+  if (status === 'upcoming') return { big: `D-${daysUntil(applyStart)}`, small: '접수 시작' };
+  const left = daysUntil(applyEnd);
+  return left === 0 ? { big: '오늘', small: '마감' } : { big: `D-${left}`, small: '마감까지' };
+}

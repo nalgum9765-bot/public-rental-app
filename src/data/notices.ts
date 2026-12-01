@@ -304,3 +304,12 @@ export const SAMPLE_NOTICES: Notice[] = [
     url: GH_URL,
   },
 ];
+
+/** 화면 표시용 제목 (샘플 표시는 제목 대신 '샘플' 태그로 보여줌) */
+export function displayTitle(n: Notice): string {
+  return n.title.replace(/^\[샘플\]\s*/, '');
+}
+
+export function isSampleNotice(n: Notice): boolean {
+  return n.title.startsWith('[샘플]');
+}

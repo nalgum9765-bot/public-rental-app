@@ -1,7 +1,7 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { NoticeCard } from '@/components/notice-card';
-import { Spacing } from '@/constants/theme';
+import { Spacing, Type } from '@/constants/theme';
 import type { Notice } from '@/data/notices';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -11,7 +11,7 @@ export function NoticeMap({ notices }: { notices: Notice[] }) {
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <View style={[styles.notice, { backgroundColor: t.primarySoft }]}>
-        <Text style={{ color: t.primary, fontWeight: '600' }}>
+        <Text style={[Type.captionStrong, { color: t.primary }]}>
           지도는 iOS·Android 앱에서 표시됩니다. 웹에서는 목록으로 보여드려요.
         </Text>
       </View>

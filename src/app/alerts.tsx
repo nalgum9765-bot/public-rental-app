@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
-import { Card, Chip, SectionTitle } from '@/components/ui';
-import { Radius, Spacing } from '@/constants/theme';
+import { Card, Chip, PrimaryButton } from '@/components/ui';
+import { Font, Radius, Spacing, Type } from '@/constants/theme';
 import { useNotices } from '@/context/notices';
 import { useToast } from '@/context/toast';
 import { HOUSING_TYPES, REGIONS, type HousingType, type Region } from '@/data/notices';
@@ -60,34 +61,38 @@ export default function AlertsScreen() {
   return (
     <ScrollView style={{ backgroundColor: t.background }} contentContainerStyle={styles.content}>
       <Card style={styles.row}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Text style={[styles.title, { color: t.text }]}>새 공고 알림 받기</Text>
-          <Text style={[styles.desc, { color: t.textSecondary }]}>
-            아래 조건에 맞는 공고가 새로 올라오면 알림을 보내드려요.
-          </Text>
+        <View style={[styles.icon, { backgroundColor: settings.enabled ? t.primary : t.fill }]}>
+          <Ionicons name="notifications" size={20} color={settings.enabled ? t.onPrimary : t.textTertiary} />
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={[Type.subheading, { color: t.text }]}>새 공고 알림 받기</Text>
+          <Text style={[Type.caption, { color: t.textTertiary }]}>아래 조건의 공고가 새로 올라오면 알려드려요</Text>
         </View>
         <Switch
           value={settings.enabled}
           disabled={!loaded || !notificationsSupported}
           onValueChange={setEnabled}
-          trackColor={{ true: t.primary }}
+          trackColor={{ true: t.primary, false: t.border }}
         />
       </Card>
 
       {!notificationsSupported ? (
-        <Text style={[styles.note, { color: t.upcoming }]}>
+        <Text style={[Type.caption, styles.pad, { color: t.upcoming }]}>
           웹에서는 알림을 받을 수 없어요. 휴대폰 앱에서 설정해 주세요.
         </Text>
       ) : null}
 
       <Card style={styles.section}>
-        <SectionTitle>관심 지역</SectionTitle>
-        <Text style={[styles.desc, { color: t.textSecondary }]}>선택하지 않으면 전국</Text>
+        <View>
+          <Text style={[Type.heading, { color: t.text }]}>관심 지역</Text>
+          <Text style={[Type.caption, { color: t.textTertiary }]}>선택하지 않으면 전국</Text>
+        </View>
         <View style={styles.chips}>
           {REGIONS.map((r: Region) => (
             <Chip
               key={r}
               label={r}
+              onCard
               selected={settings.regions.includes(r)}
               onPress={() => update({ ...settings, regions: toggleIn(settings.regions, r) })}
             />
@@ -96,13 +101,16 @@ export default function AlertsScreen() {
       </Card>
 
       <Card style={styles.section}>
-        <SectionTitle>관심 유형</SectionTitle>
-        <Text style={[styles.desc, { color: t.textSecondary }]}>선택하지 않으면 모든 유형</Text>
+        <View>
+          <Text style={[Type.heading, { color: t.text }]}>관심 유형</Text>
+          <Text style={[Type.caption, { color: t.textTertiary }]}>선택하지 않으면 모든 유형</Text>
+        </View>
         <View style={styles.chips}>
           {HOUSING_TYPES.map((h: HousingType) => (
             <Chip
               key={h}
               label={h}
+              onCard
               selected={settings.types.includes(h)}
               onPress={() => update({ ...settings, types: toggleIn(settings.types, h) })}
             />
@@ -110,37 +118,45 @@ export default function AlertsScreen() {
         </View>
       </Card>
 
-      <Text style={[styles.desc, { color: t.textSecondary }]}>
-        지금 이 조건에 맞는 진행 중 공고:{' '}
-        <Text style={{ color: t.primary, fontWeight: '800' }}>{currentMatches}건</Text>
-      </Text>
+      <View style={[styles.matchBox, { backgroundColor: t.primarySoft }]}>
+        <Text style={[Type.body, { color: t.primary }]}>
+          지금 이 조건에 맞는 진행 중 공고 <Text style={{ fontFamily: Font.bold }}>{currentMatches}건</Text>
+        </Text>
+      </View>
 
-      <Pressable
-        style={({ pressed }) => [styles.button, { borderColor: t.primary, opacity: pressed ? 0.8 : 1 }]}
+      <PrimaryButton
+        label="지금 새 공고 확인하기"
+        variant="soft"
+        icon="refresh"
         onPress={async () => {
           const found = await refresh();
           toast.show(found > 0 ? `새 공고 ${found}건을 찾았어요` : '새로 올라온 공고가 없어요');
-        }}>
-        <Text style={[styles.buttonText, { color: t.primary }]}>지금 새 공고 확인하기</Text>
-      </Pressable>
+        }}
+      />
 
-      <Text style={[styles.note, { color: t.textSecondary }]}>
-        • 앱을 열 때, 목록을 당겨 새로고침할 때, 그리고 백그라운드에서 몇 시간마다(휴대폰이 정한 주기) 확인해요.{'\n'}•
-        백그라운드 확인은 Expo Go에서는 동작하지 않고 개발 빌드/스토어 앱에서 동작해요.
-        {source !== 'api' ? '\n• 지금은 샘플 데이터라 새 공고가 생기지 않아요. 실제 API를 연동하면 동작해요.' : ''}
-      </Text>
+      <View style={[styles.pad, { gap: 4 }]}>
+        <Text style={[Type.caption, { color: t.textTertiary }]}>
+          · 앱을 열 때, 목록을 당겨 새로고침할 때, 그리고 백그라운드에서 몇 시간마다(휴대폰이 정한 주기) 확인해요.
+        </Text>
+        <Text style={[Type.caption, { color: t.textTertiary }]}>
+          · 백그라운드 확인은 Expo Go에서는 동작하지 않고 개발 빌드/스토어 앱에서 동작해요.
+        </Text>
+        {source !== 'api' ? (
+          <Text style={[Type.caption, { color: t.textTertiary }]}>
+            · 지금은 샘플 데이터라 새 공고가 생기지 않아요. 실제 API를 연동하면 동작해요.
+          </Text>
+        ) : null}
+      </View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   content: { padding: Spacing.lg, gap: Spacing.md, paddingBottom: 48 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
-  title: { fontSize: 16, fontWeight: '800' },
-  desc: { fontSize: 13, lineHeight: 19 },
-  section: { gap: Spacing.sm },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, padding: Spacing.lg },
+  icon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  section: { gap: Spacing.lg },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  note: { fontSize: 12, lineHeight: 19 },
-  button: { height: 48, borderRadius: Radius.md, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  buttonText: { fontSize: 15, fontWeight: '800' },
+  matchBox: { padding: Spacing.lg, borderRadius: Radius.lg },
+  pad: { paddingHorizontal: Spacing.xs },
 });

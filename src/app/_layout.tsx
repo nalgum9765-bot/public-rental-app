@@ -1,9 +1,11 @@
+import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { Stack } from 'expo-router/stack';
 import { useEffect } from 'react';
 import { Platform, useColorScheme } from 'react-native';
 
-import { Colors } from '@/constants/theme';
+import { Colors, Font, FontFiles, Type } from '@/constants/theme';
 import { FavoritesProvider } from '@/context/favorites';
 import { NotificationRouter } from '@/components/notification-router';
 import { NoticesProvider } from '@/context/notices';
@@ -13,12 +15,20 @@ import { ToastProvider } from '@/context/toast';
 import '@/lib/background'; // 백그라운드 작업 정의 (전역 범위에서 실행돼야 함)
 import { configureNotifications } from '@/lib/notifications';
 
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
 export default function RootLayout() {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const c = Colors[scheme];
 
   const hydrated = useHydrated();
+  const [fontsLoaded, fontError] = useFonts(FontFiles);
+  const ready = fontsLoaded || Boolean(fontError); // 글꼴을 못 불러와도 기본 글꼴로 진행
+
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync().catch(() => {});
+  }, [ready]);
 
   useEffect(() => {
     configureNotifications();
@@ -26,7 +36,7 @@ export default function RootLayout() {
 
   // 웹 서버 렌더링 시 서버(UTC)와 브라우저(KST)의 날짜·테마가 달라 하이드레이션 오류가 나므로
   // 웹에서는 브라우저에서만 화면을 그림 (API 라우트를 쓰기 위해 output: server 를 사용 중)
-  if (Platform.OS === 'web' && !hydrated) return null;
+  if ((Platform.OS === 'web' && !hydrated) || !ready) return null;
 
   return (
     <ThemeProvider
@@ -40,16 +50,29 @@ export default function RootLayout() {
           border: c.border,
           text: c.text,
         },
+        fonts: {
+          regular: { fontFamily: Font.regular, fontWeight: 'normal' },
+          medium: { fontFamily: Font.medium, fontWeight: 'normal' },
+          bold: { fontFamily: Font.semibold, fontWeight: 'normal' },
+          heavy: { fontFamily: Font.bold, fontWeight: 'normal' },
+        },
       }}>
       <ToastProvider>
         <NoticesProvider>
           <FavoritesProvider>
             <ProfileProvider>
               <NotificationRouter />
-              <Stack>
+              <Stack
+                screenOptions={{
+                  headerShadowVisible: false,
+                  headerStyle: { backgroundColor: c.background },
+                  headerTitleStyle: { ...Type.subheading },
+                  headerBackButtonDisplayMode: 'minimal',
+                  headerTintColor: c.text,
+                }}>
                 <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                <Stack.Screen name="notice/[id]" options={{ title: '공고 상세', headerBackTitle: '뒤로' }} />
-                <Stack.Screen name="alerts" options={{ title: '새 공고 알림', headerBackTitle: '뒤로' }} />
+                <Stack.Screen name="notice/[id]" options={{ title: '' }} />
+                <Stack.Screen name="alerts" options={{ title: '새 공고 알림' }} />
               </Stack>
             </ProfileProvider>
           </FavoritesProvider>

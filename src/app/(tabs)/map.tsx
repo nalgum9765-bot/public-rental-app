@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { NoticeMap } from '@/components/notice-map';
 import { Chip } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { Spacing, Type } from '@/constants/theme';
 import { useNotices } from '@/context/notices';
 import { useTheme } from '@/hooks/use-theme';
 import { STATUS_LABEL, getStatus, type NoticeStatus } from '@/lib/date';
@@ -60,5 +60,5 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     opacity: 0.92,
   },
-  legendText: { fontSize: 12 },
+  legendText: { ...Type.caption },
 });

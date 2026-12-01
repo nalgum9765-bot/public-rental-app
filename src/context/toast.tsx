@@ -3,6 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Type } from '@/constants/theme';
+
 type ToastContextValue = { show: (message: string) => void };
 
 const ToastContext = createContext<ToastContextValue | null>(null);
@@ -44,10 +46,10 @@ const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 16, right: 16, alignItems: 'center' },
   toast: {
     backgroundColor: 'rgba(25,31,40,0.94)',
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    borderRadius: 14,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderRadius: 16,
     maxWidth: 480,
   },
-  text: { color: '#fff', fontSize: 14, fontWeight: '600', textAlign: 'center', lineHeight: 20 },
+  text: { ...Type.bodyStrong, color: '#fff', textAlign: 'center' },
 });
