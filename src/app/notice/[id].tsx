@@ -157,14 +157,30 @@ function H({ children, right, tight }: { children: string; right?: string; tight
 }
 
 /** 칸이 고르게 나뉜 간단한 표 */
-function Table({ head, rows, firstWide }: { head: string[]; rows: (string | number)[][]; firstWide?: boolean }) {
+type Cell = string | number | { text: string; color: string };
+
+/** 주택형 표와 같은 스타일: 회색 머리줄 + 작은 글씨 칸 (flex: 칸 너비 비율, left: 왼쪽 정렬할 칸) */
+function Table({
+  head,
+  rows,
+  firstWide,
+  flex: flexes,
+  left = [],
+}: {
+  head: string[];
+  rows: Cell[][];
+  firstWide?: boolean;
+  flex?: number[];
+  left?: number[];
+}) {
   const t = useTheme();
-  const flex = (i: number) => (firstWide && i === 0 ? 1.3 : 1);
+  const flex = (i: number) => flexes?.[i] ?? (firstWide && i === 0 ? 1.3 : 1);
+  const align = (i: number) => ({ textAlign: left.includes(i) ? ('left' as const) : ('center' as const) });
   return (
     <View style={[styles.table, { borderColor: t.border }]}>
       <View style={[styles.tr, { backgroundColor: t.subtle, borderBottomColor: t.border }]}>
         {head.map((h, i) => (
-          <Text key={h} style={[Type.captionStrong, styles.td, { flex: flex(i), color: t.textSecondary }]}>
+          <Text key={h} style={[Type.captionStrong, styles.td, align(i), { flex: flex(i), color: t.textSecondary }]}>
             {h}
           </Text>
         ))}
@@ -176,48 +192,17 @@ function Table({ head, rows, firstWide }: { head: string[]; rows: (string | numb
             styles.tr,
             ri < rows.length - 1 && { borderBottomColor: t.border, borderBottomWidth: StyleSheet.hairlineWidth },
           ]}>
-          {r.map((c, i) => (
-            <Text
-              key={i}
-              style={[i === 0 ? Type.captionStrong : Type.caption, styles.td, { flex: flex(i), color: t.text }]}>
-              {c}
-            </Text>
-          ))}
-        </View>
-      ))}
-    </View>
-  );
-}
-
-/** 왼쪽 회색 칸에 항목, 오른쪽에 내용인 표 */
-function KVTable({
-  rows,
-  highlight,
-}: {
-  rows: [string, string][];
-  highlight?: Record<number, { text: string; color: string; bg: string }>;
-}) {
-  const t = useTheme();
-  return (
-    <View style={[styles.table, { borderColor: t.border }]}>
-      {rows.map(([k, v], i) => (
-        <View
-          key={k}
-          style={[
-            styles.tr,
-            i < rows.length - 1 && { borderBottomColor: t.border, borderBottomWidth: StyleSheet.hairlineWidth },
-          ]}>
-          <Text style={[Type.captionStrong, styles.th, { backgroundColor: t.subtle, color: t.textSecondary }]}>
-            {k}
-          </Text>
-          <View style={styles.tdRow}>
-            <Text style={[Type.body, { color: t.text, flexShrink: 1 }]}>{v}</Text>
-            {highlight?.[i] ? (
-              <View style={[styles.state, { backgroundColor: highlight[i].bg }]}>
-                <Text style={[Type.tiny, { color: highlight[i].color }]}>{highlight[i].text}</Text>
-              </View>
-            ) : null}
-          </View>
+          {r.map((c, i) => {
+            const text = typeof c === 'object' ? c.text : c;
+            const color = typeof c === 'object' ? c.color : t.text;
+            return (
+              <Text
+                key={i}
+                style={[i === 0 ? Type.captionStrong : Type.caption, styles.td, align(i), { flex: flex(i), color }]}>
+                {text}
+              </Text>
+            );
+          })}
         </View>
       ))}
     </View>
@@ -285,9 +270,12 @@ function EligibilityTab({ notice }: { notice: Notice }) {
     <View>
       <H right="일반 기준 요약">{`${notice.type} 신청 자격`}</H>
       <View style={styles.pad}>
-        <KVTable
+        <Table
+          head={['항목', '기준']}
+          flex={[1, 3]}
+          left={[1]}
           rows={[
-            ...(notice.targets.length ? [['이 공고', notice.targets.join(' · ')] as [string, string]] : []),
+            ...(notice.targets.length ? [['이 공고', notice.targets.join(' · ')] as Cell[]] : []),
             ...eligibilitySummary(notice.type),
           ]}
         />
@@ -335,21 +323,27 @@ function ScheduleTab({ notice }: { notice: Notice }) {
   ];
   // 각 일정의 상태: 완료 / 진행 중(접수기간 안) / D-n
   const status = getStatus(notice.applyStart, notice.applyEnd);
-  const highlight: Record<number, { text: string; color: string; bg: string }> = {};
+  const highlight: Record<number, { text: string; color: string }> = {};
   rows.forEach((r, i) => {
     const left = daysUntil(r.date);
     const isApply = r.k !== '공고일' && r.k !== '당첨자 발표';
-    if (isApply && status === 'open')
-      highlight[i] = { text: `접수중 · D-${left}`, color: t.primary, bg: t.primarySoft };
-    else if (left < 0 || (r.k === '공고일' && left <= 0))
-      highlight[i] = { text: '완료', color: t.textTertiary, bg: t.fill };
-    else highlight[i] = { text: `D-${left}`, color: t.upcoming, bg: t.upcomingSoft };
+    if (isApply && status === 'open') highlight[i] = { text: `접수중 D-${left}`, color: t.primary };
+    else if (left < 0 || (r.k === '공고일' && left <= 0)) highlight[i] = { text: '완료', color: t.textTertiary };
+    else highlight[i] = { text: `D-${left}`, color: t.upcoming };
   });
   return (
     <View>
       <H>공급 일정</H>
       <View style={styles.pad}>
-        <KVTable rows={rows.map((r) => [r.k, r.v] as [string, string])} highlight={highlight} />
+        <Table
+          head={['구분', '날짜', '상태']}
+          flex={[1, 2, 1.1]}
+          rows={rows.map((r, i) => [
+            r.k,
+            r.v,
+            highlight[i] ? { text: highlight[i].text, color: highlight[i].color } : '-',
+          ])}
+        />
       </View>
 
       <View style={{ height: Spacing.lg }} />
@@ -390,17 +384,6 @@ const styles = StyleSheet.create({
   table: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.sm, overflow: 'hidden' },
   tr: { flexDirection: 'row', alignItems: 'stretch', borderBottomWidth: 0 },
   td: { paddingVertical: 9, paddingHorizontal: 4, textAlign: 'center' },
-  th: { width: 92, paddingVertical: 11, paddingHorizontal: 10 },
-  tdRow: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-  },
-  state: { paddingHorizontal: 6, height: 20, borderRadius: 5, justifyContent: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { paddingHorizontal: 10, height: 28, borderRadius: Radius.pill, justifyContent: 'center' },
   bullet: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
