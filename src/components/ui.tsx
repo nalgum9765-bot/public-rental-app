@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps, ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Radius, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -8,9 +9,9 @@ import { STATUS_LABEL, type NoticeStatus } from '@/lib/date';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
-/** 눌렀을 때 살짝 작아지는 공통 버튼 피드백 */
+/** 버튼을 눌렀을 때 살짝 작아지는 피드백 */
 export function pressScale(pressed: boolean): ViewStyle {
-  return { transform: [{ scale: pressed ? 0.98 : 1 }], opacity: pressed ? 0.9 : 1 };
+  return { transform: [{ scale: pressed ? 0.97 : 1 }] };
 }
 
 export function Chip({
@@ -19,24 +20,31 @@ export function Chip({
   onPress,
   icon,
   count,
-  onCard,
+  floating,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
   icon?: IconName;
   count?: number;
-  /** 흰 카드 위에 놓일 때: 선택 안 된 칩을 회색으로 */
+  /** 지도 위처럼 배경 위에 떠 있을 때: 흰 바탕 + 그림자 */
+  floating?: boolean;
+  /** (이전 호환용, 지금은 기본이 회색) */
   onCard?: boolean;
 }) {
   const t = useTheme();
-  const idleBg = onCard ? t.fill : t.card;
+  const idleBg = floating ? t.card : t.fill;
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      style={({ pressed }) => [styles.chip, { backgroundColor: selected ? t.text : idleBg }, pressScale(pressed)]}>
+      style={({ pressed }) => [
+        styles.chip,
+        { backgroundColor: selected ? t.text : idleBg },
+        floating && styles.floating,
+        pressScale(pressed),
+      ]}>
       {icon ? <Ionicons name={icon} size={15} color={selected ? t.background : t.textSecondary} /> : null}
       <Text style={[Type.captionStrong, { color: selected ? t.background : t.textSecondary }]}>{label}</Text>
       {count ? (
@@ -48,7 +56,7 @@ export function Chip({
   );
 }
 
-/** 여러 개 중 하나를 고르는 칸 나눔 버튼 (iOS 세그먼트 스타일) */
+/** 여러 개 중 하나를 고르는 칸 나눔 버튼 */
 export function Segmented<T extends string>({
   options,
   value,
@@ -87,7 +95,6 @@ export function StatusBadge({ status }: { status: NoticeStatus }) {
   }[status];
   return (
     <View style={[styles.badge, { backgroundColor: bg }]}>
-      {status === 'open' ? <View style={[styles.dot, { backgroundColor: fg }]} /> : null}
       <Text style={[Type.tiny, { color: fg }]}>{STATUS_LABEL[status]}</Text>
     </View>
   );
@@ -97,14 +104,25 @@ export function Tag({ label, tone = 'primary' }: { label: string; tone?: 'primar
   const t = useTheme();
   return (
     <View style={[styles.badge, { backgroundColor: tone === 'primary' ? t.primarySoft : t.fill }]}>
-      <Text style={[Type.tiny, { color: tone === 'primary' ? t.primary : t.textSecondary }]}>{label}</Text>
+      <Text style={[Type.tiny, { color: tone === 'primary' ? t.primary : t.textTertiary }]}>{label}</Text>
     </View>
   );
 }
 
+/** 옅은 회색 박스 (흰 화면 위에서 정보를 묶을 때) */
 export function Card({ style, ...props }: ViewProps) {
   const t = useTheme();
-  return <View style={[styles.card, { backgroundColor: t.card }, style]} {...props} />;
+  return <View style={[styles.card, { backgroundColor: t.subtle }, style]} {...props} />;
+}
+
+/** 구역을 나누는 굵은 회색 띠 */
+export function Divider({ thin }: { thin?: boolean }) {
+  const t = useTheme();
+  return thin ? (
+    <View style={[styles.thin, { backgroundColor: t.border }]} />
+  ) : (
+    <View style={[styles.thick, { backgroundColor: t.divider }]} />
+  );
 }
 
 export function SectionTitle({ children, right }: { children: string; right?: ReactNode }) {
@@ -113,6 +131,61 @@ export function SectionTitle({ children, right }: { children: string; right?: Re
     <View style={styles.sectionRow}>
       <Text style={[Type.heading, { color: t.text }]}>{children}</Text>
       {right}
+    </View>
+  );
+}
+
+/** 한 줄짜리 목록 항목: 왼쪽 아이콘 · 제목/설명 · 오른쪽(값 또는 화살표) */
+export function ListRow({
+  icon,
+  iconColor,
+  iconBg,
+  title,
+  description,
+  right,
+  onPress,
+  chevron = Boolean(onPress),
+}: {
+  icon?: IconName;
+  iconColor?: string;
+  iconBg?: string;
+  title: string;
+  description?: string;
+  right?: ReactNode;
+  onPress?: () => void;
+  chevron?: boolean;
+}) {
+  const t = useTheme();
+  const content = (
+    <>
+      {icon ? (
+        <View style={[styles.rowIcon, { backgroundColor: iconBg ?? t.fill }]}>
+          <Ionicons name={icon} size={20} color={iconColor ?? t.textSecondary} />
+        </View>
+      ) : null}
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={[Type.bodyStrong, { color: t.text }]}>{title}</Text>
+        {description ? <Text style={[Type.caption, { color: t.textTertiary }]}>{description}</Text> : null}
+      </View>
+      {right}
+      {chevron ? <Ionicons name="chevron-forward" size={18} color={t.textTertiary} /> : null}
+    </>
+  );
+  if (!onPress) return <View style={styles.row}>{content}</View>;
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.row, pressed && { backgroundColor: t.pressed }]}>
+      {content}
+    </Pressable>
+  );
+}
+
+/** 왼쪽 이름 · 오른쪽 값 (상세 정보 표) */
+export function InfoRow({ label, value }: { label: string; value: string }) {
+  const t = useTheme();
+  return (
+    <View style={styles.info}>
+      <Text style={[Type.body, { color: t.textTertiary }]}>{label}</Text>
+      <Text style={[Type.bodyStrong, styles.infoValue, { color: t.text }]}>{value}</Text>
     </View>
   );
 }
@@ -128,44 +201,56 @@ export function PrimaryButton({
   onPress: () => void;
   icon?: IconName;
   style?: StyleProp<ViewStyle>;
-  variant?: 'filled' | 'soft';
+  variant?: 'filled' | 'soft' | 'gray';
 }) {
   const t = useTheme();
-  const filled = variant === 'filled';
+  const colors = {
+    filled: { bg: t.primary, bgPressed: t.primaryPressed, fg: t.onPrimary },
+    soft: { bg: t.primarySoft, bgPressed: t.primarySoft, fg: t.primary },
+    gray: { bg: t.fill, bgPressed: t.pressed, fg: t.textSecondary },
+  }[variant];
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: filled ? (pressed ? t.primaryPressed : t.primary) : t.primarySoft },
+        { backgroundColor: pressed ? colors.bgPressed : colors.bg },
         pressScale(pressed),
         style,
       ]}>
-      {icon ? <Ionicons name={icon} size={18} color={filled ? t.onPrimary : t.primary} /> : null}
-      <Text style={[Type.subheading, { color: filled ? t.onPrimary : t.primary }]}>{label}</Text>
+      {icon ? <Ionicons name={icon} size={19} color={colors.fg} /> : null}
+      <Text style={[Type.subheading, { color: colors.fg }]}>{label}</Text>
     </Pressable>
   );
 }
 
+/** 화면 맨 아래 고정 버튼 영역 */
+export function BottomCTA({ children }: { children: ReactNode }) {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.cta, { backgroundColor: t.background, paddingBottom: insets.bottom + 12 }]}>{children}</View>
+  );
+}
+
 export function EmptyState({
-  icon = 'file-tray-outline',
+  emoji = '📭',
   title,
   description,
 }: {
-  icon?: IconName;
+  emoji?: string;
   title: string;
   description?: string;
+  icon?: IconName;
 }) {
   const t = useTheme();
   return (
     <View style={styles.empty}>
-      <View style={[styles.emptyIcon, { backgroundColor: t.fill }]}>
-        <Ionicons name={icon} size={28} color={t.textTertiary} />
-      </View>
+      <Text style={styles.emoji}>{emoji}</Text>
       <Text style={[Type.subheading, { color: t.text }]}>{title}</Text>
       {description ? (
-        <Text style={[Type.caption, { color: t.textTertiary, textAlign: 'center' }]}>{description}</Text>
+        <Text style={[Type.body, { color: t.textTertiary, textAlign: 'center' }]}>{description}</Text>
       ) : null}
     </View>
   );
@@ -180,6 +265,13 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: Radius.pill,
   },
+  floating: {
+    shadowColor: '#000',
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
+  },
   chipCount: {
     minWidth: 18,
     height: 18,
@@ -189,7 +281,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   segment: { flexDirection: 'row', borderRadius: Radius.md, padding: 3 },
-  segmentItem: { flex: 1, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 9 },
+  segmentItem: { flex: 1, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 9 },
   segmentActive: {
     shadowColor: '#000',
     shadowOpacity: 0.08,
@@ -206,24 +298,52 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     alignSelf: 'flex-start',
   },
-  dot: { width: 5, height: 5, borderRadius: 3 },
   card: { borderRadius: Radius.lg, padding: Spacing.xl },
-  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: Spacing.md },
+  thick: { height: 12 },
+  thin: { height: StyleSheet.hairlineWidth, marginHorizontal: Spacing.page },
+  sectionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.page,
+    paddingTop: Spacing.xxl,
+    paddingBottom: Spacing.md,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.lg,
+    paddingHorizontal: Spacing.page,
+    paddingVertical: 14,
+  },
+  rowIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  info: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: Spacing.lg,
+    paddingHorizontal: Spacing.page,
+    paddingVertical: 10,
+  },
+  infoValue: { flexShrink: 1, textAlign: 'right' },
   button: {
-    height: 54,
-    borderRadius: Radius.md,
+    height: 56,
+    borderRadius: 16,
     flexDirection: 'row',
     gap: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  empty: { alignItems: 'center', paddingVertical: 56, paddingHorizontal: Spacing.xl, gap: 8 },
-  emptyIcon: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 4,
+  cta: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    flexDirection: 'row',
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.page - 4,
+    paddingTop: 10,
   },
+  empty: { alignItems: 'center', paddingVertical: 64, paddingHorizontal: Spacing.page, gap: 8 },
+  emoji: { fontSize: 44, marginBottom: 6 },
 });

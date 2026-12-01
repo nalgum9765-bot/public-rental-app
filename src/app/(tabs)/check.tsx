@@ -14,7 +14,7 @@ import {
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { NoticeCard } from '@/components/notice-card';
-import { Card, PrimaryButton, Segmented, SectionTitle } from '@/components/ui';
+import { Divider, PrimaryButton, Segmented, SectionTitle } from '@/components/ui';
 import { Font, Radius, Spacing, Type } from '@/constants/theme';
 import { useNotices } from '@/context/notices';
 import { useProfile } from '@/context/profile';
@@ -121,23 +121,18 @@ function CheckForm({ initial }: { initial: Profile | null }) {
   const okCount = results?.filter((r) => r.verdict === 'eligible').length ?? 0;
   const maybeCount = results?.filter((r) => r.verdict === 'maybe').length ?? 0;
 
-  const verdictColor = (v: Verdict) =>
-    v === 'eligible' ? [t.openSoft, t.open] : v === 'maybe' ? [t.upcomingSoft, t.upcoming] : [t.closedSoft, t.closed];
-
   return (
     <ScrollView
       ref={scrollRef}
       style={{ backgroundColor: t.background }}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.lg }]}
+      contentContainerStyle={{ paddingTop: insets.top + Spacing.lg, paddingBottom: 48 }}
       keyboardShouldPersistTaps="handled">
       <View style={styles.intro}>
-        <Text style={[Type.display, { color: t.text }]}>자격진단</Text>
-        <Text style={[Type.body, { color: t.textSecondary }]}>몇 가지만 입력하면 신청 가능한 유형을 알려드려요</Text>
-        <Text style={[Type.caption, { color: t.textTertiary }]}>입력한 정보는 이 기기에만 저장돼요</Text>
+        <Text style={[Type.display, { color: t.text }]}>나에게 맞는{'\n'}공공임대를 찾아볼게요</Text>
+        <Text style={[Type.body, { color: t.textTertiary }]}>입력한 정보는 이 기기에만 저장돼요</Text>
       </View>
 
-      <Card style={styles.form}>
-        <Text style={[Type.heading, { color: t.text }]}>기본 정보</Text>
+      <View style={styles.section}>
         <View style={styles.twoCol}>
           <Field label="나이 (만)" style={{ flex: 1 }}>
             <NumberInput value={form.age} onChange={(v) => set('age', v)} suffix="세" />
@@ -153,120 +148,123 @@ function CheckForm({ initial }: { initial: Profile | null }) {
         <Field label="혼인 상태">
           <Segmented options={MARITAL} value={form.marital} onChange={(v) => set('marital', v)} />
         </Field>
-      </Card>
-
-      <Card style={styles.form}>
-        <Text style={[Type.heading, { color: t.text }]}>소득·자산</Text>
         <Field label="가구 월평균 소득">
           <NumberInput value={form.monthlyIncome} onChange={(v) => set('monthlyIncome', v)} suffix="만원" />
-          <View style={[styles.ratio, { backgroundColor: t.primarySoft }]}>
-            <Text style={[Type.caption, { color: t.primary }]}>
-              {form.householdSize}인 가구 기준소득의{' '}
-              <Text style={{ fontFamily: Font.bold }}>약 {incomeRatio(profile)}%</Text> (100% ≈{' '}
-              {baseIncome(form.householdSize)}만원)
-            </Text>
-          </View>
+          <Text style={[Type.caption, { color: t.primary }]}>
+            {form.householdSize}인 가구 기준소득의{' '}
+            <Text style={{ fontFamily: Font.bold }}>약 {incomeRatio(profile)}%</Text>예요 (100% ≈{' '}
+            {baseIncome(form.householdSize)}만원)
+          </Text>
         </Field>
-        <Field label="총자산" hint="부동산·예금 등 합계에서 부채를 뺀 금액">
+        <Field label="총자산" hint="부동산·예금 등을 더하고 부채를 뺀 금액">
           <NumberInput value={form.totalAssets} onChange={(v) => set('totalAssets', v)} suffix="만원" />
         </Field>
         <Field label="자동차가액">
           <NumberInput value={form.carValue} onChange={(v) => set('carValue', v)} suffix="만원" />
         </Field>
-      </Card>
+      </View>
 
-      <Card style={[styles.form, { gap: 0, paddingVertical: Spacing.sm }]}>
+      <Divider />
+
+      <View style={{ paddingVertical: Spacing.sm }}>
         <Toggle label="무주택 세대구성원이에요" value={form.homeless} onChange={(v) => set('homeless', v)} />
         <Toggle label="대학생(재학·입학예정)이에요" value={form.isStudent} onChange={(v) => set('isStudent', v)} />
-        <Toggle
-          label="생계·의료급여 수급자예요"
-          value={form.isRecipient}
-          onChange={(v) => set('isRecipient', v)}
-          last
-        />
-      </Card>
+        <Toggle label="생계·의료급여 수급자예요" value={form.isRecipient} onChange={(v) => set('isRecipient', v)} />
+      </View>
 
-      <PrimaryButton
-        label={results ? '다시 진단하기' : '진단하기'}
-        onPress={() => {
-          setResults(checkEligibility(profile));
-          saveProfile(profile);
-          setTimeout(() => scrollRef.current?.scrollTo({ y: resultsY.current - 8, animated: true }), 100);
-        }}
-      />
+      <View style={{ paddingHorizontal: Spacing.page - 4, paddingVertical: Spacing.lg }}>
+        <PrimaryButton
+          label={results ? '다시 진단하기' : '진단하기'}
+          onPress={() => {
+            setResults(checkEligibility(profile));
+            saveProfile(profile);
+            setTimeout(() => scrollRef.current?.scrollTo({ y: resultsY.current, animated: true }), 100);
+          }}
+        />
+      </View>
 
       {results ? (
-        <View style={styles.results} onLayout={(e) => (resultsY.current = e.nativeEvent.layout.y)}>
-          <View style={[styles.summary, { backgroundColor: okCount ? t.primary : t.card }]}>
-            <Text style={[Type.caption, { color: okCount ? 'rgba(255,255,255,0.8)' : t.textTertiary }]}>진단 결과</Text>
-            <Text style={[Type.title, { color: okCount ? t.onPrimary : t.text }]}>
-              {okCount ? `${okCount}개 유형에 신청할 수 있어요` : '지금 조건으로는 신청이 어려워요'}
+        <View onLayout={(e) => (resultsY.current = e.nativeEvent.layout.y)}>
+          <Divider />
+          <View style={styles.resultHead}>
+            <Text style={styles.resultEmoji}>{okCount ? '🎉' : '🤔'}</Text>
+            <Text style={[Type.title, { color: t.text }]}>
+              {okCount ? (
+                <>
+                  <Text style={{ color: t.primary }}>{okCount}개 유형</Text>에{'\n'}신청할 수 있어요
+                </>
+              ) : (
+                '지금 조건으로는\n신청이 어려워요'
+              )}
             </Text>
             {maybeCount ? (
-              <Text style={[Type.caption, { color: okCount ? 'rgba(255,255,255,0.8)' : t.textTertiary }]}>
+              <Text style={[Type.body, { color: t.textTertiary }]}>
                 {maybeCount}개 유형은 추가 자격 확인이 필요해요
               </Text>
             ) : null}
           </View>
 
-          {results.map((r) => {
-            const [bg, fg] = verdictColor(r.verdict);
+          {results.map((r, i) => {
+            const fg = r.verdict === 'eligible' ? t.primary : r.verdict === 'maybe' ? t.upcoming : t.textTertiary;
             return (
-              <Card key={r.type} style={styles.resultCard}>
-                <View style={styles.resultHead}>
-                  <Text style={[Type.subheading, { color: t.text }]}>
-                    {r.type}
-                    {r.track ? <Text style={[Type.body, { color: t.textTertiary }]}> · {r.track}</Text> : null}
-                  </Text>
-                  <View style={[styles.verdict, { backgroundColor: bg }]}>
-                    <Text style={[Type.captionStrong, { color: fg }]}>{VERDICT_LABEL[r.verdict]}</Text>
+              <View key={r.type}>
+                {i > 0 ? <View style={[styles.hair, { backgroundColor: t.border }]} /> : null}
+                <View style={styles.result}>
+                  <View style={styles.resultTop}>
+                    <Text style={[Type.subheading, { color: t.text }]}>
+                      {r.type}
+                      {r.track ? <Text style={[Type.body, { color: t.textTertiary }]}> · {r.track}</Text> : null}
+                    </Text>
+                    <Text style={[Type.bodyStrong, { color: fg }]}>{VERDICT_LABEL[r.verdict]}</Text>
                   </View>
+                  {r.reasons.map((reason) => {
+                    const ok = reason.startsWith('✓');
+                    const bad = reason.startsWith('✗');
+                    return (
+                      <View key={reason} style={styles.reasonRow}>
+                        <Ionicons
+                          name={ok ? 'checkmark' : bad ? 'close' : 'information-circle-outline'}
+                          size={15}
+                          color={ok ? t.open : bad ? t.danger : t.upcoming}
+                        />
+                        <Text style={[Type.caption, { color: t.textTertiary, flex: 1 }]}>
+                          {reason.replace(/^[✓✗·]\s*/, '')}
+                        </Text>
+                      </View>
+                    );
+                  })}
                 </View>
-                {r.reasons.map((reason) => {
-                  const ok = reason.startsWith('✓');
-                  const bad = reason.startsWith('✗');
-                  return (
-                    <View key={reason} style={styles.reasonRow}>
-                      <Ionicons
-                        name={ok ? 'checkmark-circle' : bad ? 'close-circle' : 'information-circle'}
-                        size={16}
-                        color={ok ? t.open : bad ? t.danger : t.upcoming}
-                      />
-                      <Text style={[Type.caption, { color: t.textSecondary, flex: 1 }]}>
-                        {reason.replace(/^[✓✗·]\s*/, '')}
-                      </Text>
-                    </View>
-                  );
-                })}
-              </Card>
+              </View>
             );
           })}
 
-          <Text style={[Type.caption, { color: t.textTertiary, paddingHorizontal: Spacing.xs }]}>
-            간이 진단이며 기준값은 예시 근사치예요. 실제 자격은 공고문과 LH·SH 청약센터에서 꼭 확인하세요.
-            전세임대·장기전세는 아직 진단하지 않아요.
-          </Text>
-          <Pressable
-            hitSlop={8}
-            style={{ paddingHorizontal: Spacing.xs }}
-            onPress={() => {
-              clearProfile();
-              setForm(DEFAULT_FORM);
-              setResults(null);
-              toast.show('저장된 진단 정보를 지웠어요');
-            }}>
-            <Text style={[Type.captionStrong, { color: t.textTertiary, textDecorationLine: 'underline' }]}>
-              저장된 진단 정보 지우기
+          <View style={styles.disclaimer}>
+            <Text style={[Type.caption, { color: t.textTertiary }]}>
+              간이 진단이며 기준값은 예시 근사치예요. 실제 자격은 공고문과 LH·SH 청약센터에서 꼭 확인하세요.
+              전세임대·장기전세는 아직 진단하지 않아요.
             </Text>
-          </Pressable>
+            <Pressable
+              hitSlop={8}
+              onPress={() => {
+                clearProfile();
+                setForm(DEFAULT_FORM);
+                setResults(null);
+                toast.show('저장된 진단 정보를 지웠어요');
+              }}>
+              <Text style={[Type.captionStrong, { color: t.textTertiary, textDecorationLine: 'underline' }]}>
+                저장된 진단 정보 지우기
+              </Text>
+            </Pressable>
+          </View>
 
           {matching.length > 0 ? (
-            <View style={[styles.results, { marginTop: Spacing.lg }]}>
+            <>
+              <Divider />
               <SectionTitle>{`나에게 맞는 공고 ${matching.length}건`}</SectionTitle>
               {matching.map((n) => (
                 <NoticeCard key={n.id} notice={n} />
               ))}
-            </View>
+            </>
           ) : null}
         </View>
       ) : null}
@@ -345,9 +343,8 @@ function Toggle({
 }
 
 const styles = StyleSheet.create({
-  content: { padding: Spacing.lg, gap: Spacing.md, paddingBottom: 48 },
-  intro: { gap: 6, paddingHorizontal: Spacing.xs, paddingVertical: Spacing.sm },
-  form: { gap: Spacing.lg },
+  intro: { gap: 8, paddingHorizontal: Spacing.page, paddingBottom: Spacing.xxl },
+  section: { gap: Spacing.xl, paddingHorizontal: Spacing.page, paddingBottom: Spacing.xxl },
   twoCol: { flexDirection: 'row', gap: Spacing.md },
   field: { gap: Spacing.sm },
   inputWrap: {
@@ -355,24 +352,30 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: Radius.md,
     paddingHorizontal: Spacing.lg,
-    height: 50,
+    height: 52,
   },
   input: { flex: 1, minWidth: 0, height: '100%' }, // minWidth 0: 단위(만원)가 칸 밖으로 밀리지 않게
-  ratio: { borderRadius: Radius.sm, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },
   stepper: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     borderRadius: Radius.md,
-    height: 50,
+    height: 52,
     paddingHorizontal: 6,
   },
   stepBtn: { width: 38, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  toggle: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: Spacing.md },
-  results: { gap: Spacing.sm, marginTop: Spacing.md },
-  summary: { borderRadius: Radius.lg, padding: Spacing.xl, gap: 4, marginBottom: Spacing.xs },
-  resultCard: { gap: 6, padding: Spacing.lg },
-  resultHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
-  verdict: { paddingHorizontal: 10, height: 26, borderRadius: 7, justifyContent: 'center' },
+  toggle: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: Spacing.page,
+    paddingVertical: 12,
+  },
+  resultHead: { gap: 6, paddingHorizontal: Spacing.page, paddingTop: Spacing.xxl, paddingBottom: Spacing.lg },
+  resultEmoji: { fontSize: 40, marginBottom: 4 },
+  hair: { height: StyleSheet.hairlineWidth, marginHorizontal: Spacing.page },
+  result: { gap: 5, paddingHorizontal: Spacing.page, paddingVertical: Spacing.lg },
+  resultTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 },
   reasonRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  disclaimer: { gap: Spacing.md, paddingHorizontal: Spacing.page, paddingTop: Spacing.sm, paddingBottom: Spacing.xxl },
 });

@@ -5,9 +5,12 @@ export const Colors = {
     text: '#191F28',
     textSecondary: '#4E5968',
     textTertiary: '#8B95A1',
-    background: '#F2F4F6',
+    background: '#FFFFFF',
     card: '#FFFFFF',
-    fill: '#F2F4F6', // 입력창·비활성 칩 배경
+    subtle: '#F9FAFB', // 아주 옅은 박스
+    fill: '#F2F4F6', // 입력창·칩·회색 버튼
+    divider: '#F2F4F6', // 구역을 나누는 굵은 띠
+    pressed: '#F2F4F6', // 행을 눌렀을 때
     border: '#E5E8EB',
     primary: '#3182F6',
     primaryPressed: '#1B64DA',
@@ -27,10 +30,13 @@ export const Colors = {
     text: '#F2F4F6',
     textSecondary: '#B0B8C1',
     textTertiary: '#7E8792',
-    background: '#101013',
-    card: '#1C1C21',
-    fill: '#2A2A31',
-    border: '#2C2C34',
+    background: '#17171C',
+    card: '#17171C',
+    subtle: '#1E1E24',
+    fill: '#2C2C35',
+    divider: '#101013',
+    pressed: '#222229',
+    border: '#2C2C35',
     primary: '#4B96FF',
     primaryPressed: '#2F7DEB',
     primarySoft: '#1A2B45',
@@ -43,7 +49,7 @@ export const Colors = {
     closedSoft: '#26262C',
     danger: '#FF6370',
     dangerSoft: '#3A1D21',
-    tabBar: '#16161A',
+    tabBar: '#17171C',
   },
 } as const;
 
@@ -69,10 +75,10 @@ const keepAll = (Platform.OS === 'web' ? { wordBreak: 'keep-all' } : {}) as Text
 
 /** 글자 스타일 단계 (한글은 자간을 살짝 좁히면 더 단정해 보임) */
 const BaseType = {
-  display: { fontFamily: Font.bold, fontSize: 28, lineHeight: 37, letterSpacing: -0.8 },
-  title: { fontFamily: Font.bold, fontSize: 22, lineHeight: 30, letterSpacing: -0.6 },
-  heading: { fontFamily: Font.bold, fontSize: 18, lineHeight: 25, letterSpacing: -0.4 },
-  subheading: { fontFamily: Font.semibold, fontSize: 16, lineHeight: 23, letterSpacing: -0.3 },
+  display: { fontFamily: Font.bold, fontSize: 28, lineHeight: 38, letterSpacing: -0.8 },
+  title: { fontFamily: Font.bold, fontSize: 24, lineHeight: 33, letterSpacing: -0.7 },
+  heading: { fontFamily: Font.bold, fontSize: 20, lineHeight: 28, letterSpacing: -0.5 },
+  subheading: { fontFamily: Font.semibold, fontSize: 17, lineHeight: 25, letterSpacing: -0.4 },
   body: { fontFamily: Font.medium, fontSize: 15, lineHeight: 22, letterSpacing: -0.2 },
   bodyStrong: { fontFamily: Font.semibold, fontSize: 15, lineHeight: 22, letterSpacing: -0.2 },
   caption: { fontFamily: Font.medium, fontSize: 13, lineHeight: 18, letterSpacing: -0.1 },
@@ -92,6 +98,7 @@ export const Spacing = {
   lg: 16,
   xl: 20,
   xxl: 28,
+  page: 24, // 화면 좌우 여백
 } as const;
 
 export const Radius = {

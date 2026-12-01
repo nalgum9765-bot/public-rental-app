@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
-import { Card, Chip, PrimaryButton } from '@/components/ui';
+import { Chip, Divider, ListRow, PrimaryButton } from '@/components/ui';
 import { Font, Radius, Spacing, Type } from '@/constants/theme';
 import { useNotices } from '@/context/notices';
 import { useToast } from '@/context/toast';
@@ -59,82 +58,81 @@ export default function AlertsScreen() {
   const currentMatches = notices.filter((n) => matchesAlert(n, settings)).length;
 
   return (
-    <ScrollView style={{ backgroundColor: t.background }} contentContainerStyle={styles.content}>
-      <Card style={styles.row}>
-        <View style={[styles.icon, { backgroundColor: settings.enabled ? t.primary : t.fill }]}>
-          <Ionicons name="notifications" size={20} color={settings.enabled ? t.onPrimary : t.textTertiary} />
-        </View>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={[Type.subheading, { color: t.text }]}>새 공고 알림 받기</Text>
-          <Text style={[Type.caption, { color: t.textTertiary }]}>아래 조건의 공고가 새로 올라오면 알려드려요</Text>
-        </View>
-        <Switch
-          value={settings.enabled}
-          disabled={!loaded || !notificationsSupported}
-          onValueChange={setEnabled}
-          trackColor={{ true: t.primary, false: t.border }}
-        />
-      </Card>
+    <ScrollView style={{ backgroundColor: t.background }} contentContainerStyle={{ paddingBottom: 48 }}>
+      <View style={styles.head}>
+        <Text style={[Type.title, { color: t.text }]}>관심 있는 공고가 올라오면{'\n'}바로 알려드릴게요</Text>
+      </View>
 
-      {!notificationsSupported ? (
-        <Text style={[Type.caption, styles.pad, { color: t.upcoming }]}>
-          웹에서는 알림을 받을 수 없어요. 휴대폰 앱에서 설정해 주세요.
-        </Text>
-      ) : null}
+      <ListRow
+        icon="notifications"
+        iconColor={settings.enabled ? t.onPrimary : t.textTertiary}
+        iconBg={settings.enabled ? t.primary : t.fill}
+        title="새 공고 알림 받기"
+        description={
+          notificationsSupported ? '아래 조건에 맞는 새 공고만 알려드려요' : '웹에서는 알림을 받을 수 없어요'
+        }
+        right={
+          <Switch
+            value={settings.enabled}
+            disabled={!loaded || !notificationsSupported}
+            onValueChange={setEnabled}
+            trackColor={{ true: t.primary, false: t.border }}
+          />
+        }
+      />
 
-      <Card style={styles.section}>
-        <View>
-          <Text style={[Type.heading, { color: t.text }]}>관심 지역</Text>
-          <Text style={[Type.caption, { color: t.textTertiary }]}>선택하지 않으면 전국</Text>
-        </View>
+      <View style={{ height: Spacing.md }} />
+      <Divider />
+
+      <View style={styles.section}>
+        <Text style={[Type.subheading, { color: t.text, fontFamily: Font.bold }]}>관심 지역</Text>
+        <Text style={[Type.caption, { color: t.textTertiary }]}>선택하지 않으면 전국</Text>
         <View style={styles.chips}>
           {REGIONS.map((r: Region) => (
             <Chip
               key={r}
               label={r}
-              onCard
               selected={settings.regions.includes(r)}
               onPress={() => update({ ...settings, regions: toggleIn(settings.regions, r) })}
             />
           ))}
         </View>
-      </Card>
+      </View>
 
-      <Card style={styles.section}>
-        <View>
-          <Text style={[Type.heading, { color: t.text }]}>관심 유형</Text>
-          <Text style={[Type.caption, { color: t.textTertiary }]}>선택하지 않으면 모든 유형</Text>
-        </View>
+      <View style={styles.section}>
+        <Text style={[Type.subheading, { color: t.text, fontFamily: Font.bold }]}>관심 유형</Text>
+        <Text style={[Type.caption, { color: t.textTertiary }]}>선택하지 않으면 모든 유형</Text>
         <View style={styles.chips}>
           {HOUSING_TYPES.map((h: HousingType) => (
             <Chip
               key={h}
               label={h}
-              onCard
               selected={settings.types.includes(h)}
               onPress={() => update({ ...settings, types: toggleIn(settings.types, h) })}
             />
           ))}
         </View>
-      </Card>
+      </View>
 
-      <View style={[styles.matchBox, { backgroundColor: t.primarySoft }]}>
-        <Text style={[Type.body, { color: t.primary }]}>
-          지금 이 조건에 맞는 진행 중 공고 <Text style={{ fontFamily: Font.bold }}>{currentMatches}건</Text>
+      <View style={[styles.matchBox, { backgroundColor: t.subtle }]}>
+        <Text style={[Type.body, { color: t.textSecondary }]}>
+          지금 이 조건에 맞는 진행 중 공고는{' '}
+          <Text style={{ fontFamily: Font.bold, color: t.primary }}>{currentMatches}건</Text>이에요
         </Text>
       </View>
 
-      <PrimaryButton
-        label="지금 새 공고 확인하기"
-        variant="soft"
-        icon="refresh"
-        onPress={async () => {
-          const found = await refresh();
-          toast.show(found > 0 ? `새 공고 ${found}건을 찾았어요` : '새로 올라온 공고가 없어요');
-        }}
-      />
+      <View style={{ paddingHorizontal: Spacing.page - 4, paddingTop: Spacing.lg }}>
+        <PrimaryButton
+          label="지금 새 공고 확인하기"
+          variant="gray"
+          onPress={async () => {
+            const found = await refresh();
+            toast.show(found > 0 ? `새 공고 ${found}건을 찾았어요` : '새로 올라온 공고가 없어요');
+          }}
+        />
+      </View>
 
-      <View style={[styles.pad, { gap: 4 }]}>
+      <View style={styles.notes}>
         <Text style={[Type.caption, { color: t.textTertiary }]}>
           · 앱을 열 때, 목록을 당겨 새로고침할 때, 그리고 백그라운드에서 몇 시간마다(휴대폰이 정한 주기) 확인해요.
         </Text>
@@ -152,11 +150,9 @@ export default function AlertsScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: Spacing.lg, gap: Spacing.md, paddingBottom: 48 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, padding: Spacing.lg },
-  icon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  section: { gap: Spacing.lg },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  matchBox: { padding: Spacing.lg, borderRadius: Radius.lg },
-  pad: { paddingHorizontal: Spacing.xs },
+  head: { paddingHorizontal: Spacing.page, paddingTop: Spacing.sm, paddingBottom: Spacing.xl },
+  section: { gap: 4, paddingHorizontal: Spacing.page, paddingTop: Spacing.xxl },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: Spacing.md },
+  matchBox: { marginHorizontal: Spacing.lg, marginTop: Spacing.xxl, padding: Spacing.lg, borderRadius: Radius.lg },
+  notes: { gap: 4, paddingHorizontal: Spacing.page, paddingTop: Spacing.xl },
 });

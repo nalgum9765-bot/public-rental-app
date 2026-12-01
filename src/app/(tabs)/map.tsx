@@ -27,13 +27,14 @@ export default function MapScreen() {
 
       <SafeAreaView edges={['top']} style={styles.overlay} pointerEvents="box-none">
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-          <Chip label={`전체 ${notices.length}`} selected={!status} onPress={() => setStatus(null)} />
+          <Chip label={`전체 ${notices.length}`} selected={!status} onPress={() => setStatus(null)} floating />
           {(['open', 'upcoming', 'closed'] as const).map((s) => (
             <Chip
               key={s}
               label={`${STATUS_LABEL[s]} ${notices.filter((n) => getStatus(n.applyStart, n.applyEnd) === s).length}`}
               selected={status === s}
               onPress={() => setStatus(s)}
+              floating
             />
           ))}
         </ScrollView>
