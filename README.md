@@ -63,6 +63,7 @@ python3 scripts/make-icons.py   # 앱 아이콘·스플래시 이미지 다시 �
 ## 디자인
 
 - 글꼴: [Pretendard](https://github.com/orioncactus/pretendard) (SIL Open Font License 1.1) — `assets/fonts/`
+- 홈 바로가기 3D 아이콘: [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (MIT) — `assets/images/icons3d/`
 - 색·글자 크기·간격은 `src/constants/theme.ts` 한 곳에서 관리합니다 (라이트/다크 모드).
 - 공통 부품(칩, 버튼, 카드 등)은 `src/components/ui.tsx`
 

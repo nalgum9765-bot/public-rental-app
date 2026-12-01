@@ -218,9 +218,6 @@ function SummaryTab({ notice }: { notice: Notice }) {
         <Ionicons name="time-outline" size={18} color={banner.color} />
         <Text style={[Type.bodyStrong, { color: banner.color, fontFamily: Font.bold }]}>{banner.text}</Text>
       </View>
-      {notice.summary ? (
-        <Text style={[Type.body, styles.pad, { color: t.textSecondary }]}>{notice.summary}</Text>
-      ) : null}
 
       <H>단지 정보</H>
       {facts.map(([k, v]) => (

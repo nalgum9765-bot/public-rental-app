@@ -1,8 +1,18 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
-import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  FlatList,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type ImageSourcePropType,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FilterSheet, type ListFilter } from '@/components/filter-sheet';
@@ -17,8 +27,15 @@ import { REGIONS, type Notice, type Region } from '@/data/notices';
 import { useTheme } from '@/hooks/use-theme';
 import { STATUS_LABEL, daysUntil, getStatus, parseDate, type NoticeStatus } from '@/lib/date';
 
-type IconName = ComponentProps<typeof Ionicons>['name'];
 const STATUS_ORDER: NoticeStatus[] = ['open', 'upcoming', 'closed'];
+
+/** 바로가기 3D 아이콘 (Microsoft Fluent Emoji 3D, MIT) */
+const ICON3D = {
+  check: require('@/assets/images/icons3d/check.png'),
+  map: require('@/assets/images/icons3d/map.png'),
+  heart: require('@/assets/images/icons3d/heart.png'),
+  bell: require('@/assets/images/icons3d/bell.png'),
+};
 const REGION_KEY = 'home:region';
 
 function sortNotices(list: Notice[]): Notice[] {
@@ -144,10 +161,10 @@ export default function NoticesScreen() {
 
       {/* 바로가기 */}
       <View style={[styles.quick, styles.pad]}>
-        <Quick icon="shield-checkmark" label="자격진단" color={t.primary} onPress={() => router.push('/check')} />
-        <Quick icon="map" label="지도보기" color={t.open} onPress={() => router.push('/map')} />
-        <Quick icon="heart" label="관심공고" color={t.danger} onPress={() => router.push('/favorites')} />
-        <Quick icon="notifications" label="새 공고 알림" color={t.upcoming} onPress={() => router.push('/alerts')} />
+        <Quick icon={ICON3D.check} label="자격진단" onPress={() => router.push('/check')} />
+        <Quick icon={ICON3D.map} label="지도보기" onPress={() => router.push('/map')} />
+        <Quick icon={ICON3D.heart} label="관심공고" onPress={() => router.push('/favorites')} />
+        <Quick icon={ICON3D.bell} label="새 공고 알림" onPress={() => router.push('/alerts')} />
       </View>
 
       <Divider />
@@ -287,7 +304,7 @@ function Stat({
   );
 }
 
-function Quick({ icon, label, color, onPress }: { icon: IconName; label: string; color: string; onPress: () => void }) {
+function Quick({ icon, label, onPress }: { icon: ImageSourcePropType; label: string; onPress: () => void }) {
   const t = useTheme();
   return (
     <Pressable
@@ -295,7 +312,7 @@ function Quick({ icon, label, color, onPress }: { icon: IconName; label: string;
       style={({ pressed }) => [styles.quickItem, pressScale(pressed)]}
       accessibilityRole="button">
       <View style={[styles.quickIcon, { backgroundColor: t.fill }]}>
-        <Ionicons name={icon} size={22} color={color} />
+        <Image source={icon} style={styles.quickImg} />
       </View>
       <Text style={[Type.caption, { color: t.textSecondary }]}>{label}</Text>
     </Pressable>
@@ -335,7 +352,8 @@ const styles = StyleSheet.create({
   statNum: { fontFamily: Font.bold, fontSize: 20, lineHeight: 26, letterSpacing: -0.5 },
   quick: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: Spacing.lg, paddingBottom: Spacing.lg },
   quickItem: { flex: 1, alignItems: 'center', gap: 6 },
-  quickIcon: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  quickIcon: { width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  quickImg: { width: 34, height: 34 },
   sectionHead: {
     flexDirection: 'row',
     alignItems: 'center',

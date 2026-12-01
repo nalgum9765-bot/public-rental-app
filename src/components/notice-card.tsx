@@ -2,12 +2,12 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Spacing, Type } from '@/constants/theme';
+import { Font, Spacing, Type } from '@/constants/theme';
 import { useFavorites } from '@/context/favorites';
 import { useToast } from '@/context/toast';
-import { displayTitle, type Notice } from '@/data/notices';
+import { displayTitle, isSampleNotice, type Notice } from '@/data/notices';
 import { useTheme } from '@/hooks/use-theme';
-import { dDayParts, getStatus } from '@/lib/date';
+import { dDayParts, formatDate, getStatus } from '@/lib/date';
 
 export function formatMoney(range: [number, number]): string {
   const fmt = (v: number) =>
@@ -16,15 +16,19 @@ export function formatMoney(range: [number, number]): string {
   return `${fmt(range[0])}~${fmt(range[1])}원`;
 }
 
-/** 한 줄 요약: 유형 · 지역 · 모집 호수 · 월세 */
-function metaLine(n: Notice): string {
-  const parts = [n.type, n.region === '기타' ? n.address.split(' ')[0] : n.region];
-  if (n.units) parts.push(`모집 ${n.units.toLocaleString()}`);
+const shortDate = (d: string) => formatDate(d).replace(/\(.\)/, '');
+
+/** 셋째 줄: 접수 기간 · 모집 세대 · 월세 */
+function detailLine(n: Notice): string {
+  const parts = [
+    isSampleNotice(n) ? `접수 ${shortDate(n.applyStart)}~${shortDate(n.applyEnd)}` : `마감 ${formatDate(n.applyEnd)}`,
+  ];
+  if (n.units) parts.push(`${n.units.toLocaleString()}세대`);
   if (n.rent) parts.push(n.rent[1] === 0 ? '전세형' : `월 ${n.rent[0]}~${n.rent[1]}만`);
   return parts.join(' · ');
 }
 
-/** 공고 목록의 한 줄 (흰 바탕 위 행, 누르면 회색) */
+/** 공고 목록의 한 줄: 유형·지역 / 제목 / 접수·세대·월세, 오른쪽에 D-day */
 export function NoticeCard({ notice }: { notice: Notice }) {
   const t = useTheme();
   const { isFavorite, toggle } = useFavorites();
@@ -32,59 +36,70 @@ export function NoticeCard({ notice }: { notice: Notice }) {
   const status = getStatus(notice.applyStart, notice.applyEnd);
   const saved = isFavorite(notice.id);
   const dday = dDayParts(notice.applyStart, notice.applyEnd);
-
-  const tone = {
-    open: { bg: t.primarySoft, fg: t.primary },
-    upcoming: { bg: t.upcomingSoft, fg: t.upcoming },
-    closed: { bg: t.fill, fg: t.textTertiary },
-  }[status];
-  // 오늘·내일 마감은 빨간색으로 강조
+  const closed = status === 'closed';
   const urgent = status === 'open' && (dday.big === '오늘' || dday.big === 'D-1');
-  const c = urgent ? { bg: t.dangerSoft, fg: t.danger } : tone;
+  const ddayColor = urgent
+    ? t.danger
+    : status === 'open'
+      ? t.primary
+      : status === 'upcoming'
+        ? t.upcoming
+        : t.textTertiary;
+  const region = notice.address.split(' ').slice(0, 2).join(' ');
 
   return (
     <Pressable
       onPress={() => router.push({ pathname: '/notice/[id]', params: { id: notice.id } })}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: t.pressed }]}>
-      <View style={[styles.dday, { backgroundColor: c.bg }]}>
-        <Text style={[styles.ddayBig, { color: c.fg }]} numberOfLines={1} adjustsFontSizeToFit>
-          {dday.big}
-        </Text>
-        <Text style={[styles.ddaySmall, { color: c.fg }]}>{dday.small}</Text>
-      </View>
+      <View style={[styles.inner, { borderBottomColor: t.border }]}>
+        <View style={styles.body}>
+          <Text style={[Type.captionStrong, { color: closed ? t.textTertiary : t.primary }]} numberOfLines={1}>
+            {notice.type}
+            <Text style={[Type.caption, { color: t.textSecondary }]}>
+              {'  '}
+              {region}
+            </Text>
+          </Text>
+          <Text
+            style={[styles.title, { color: closed ? t.textTertiary : t.text }]}
+            numberOfLines={2}
+            lineBreakStrategyIOS="hangul-word">
+            {displayTitle(notice)}
+          </Text>
+          <Text style={[Type.caption, { color: t.textSecondary }]} numberOfLines={1}>
+            {detailLine(notice)}
+          </Text>
+        </View>
 
-      <View style={styles.body}>
-        <Text
-          style={[Type.subheading, { color: status === 'closed' ? t.textTertiary : t.text }]}
-          numberOfLines={2}
-          lineBreakStrategyIOS="hangul-word">
-          {displayTitle(notice)}
-        </Text>
-        <Text style={[Type.caption, { color: t.textTertiary }]} numberOfLines={1}>
-          {metaLine(notice)}
-        </Text>
+        <View style={styles.side}>
+          <Text style={[styles.dday, { color: ddayColor }]}>{dday.big}</Text>
+          <Text style={[Type.tiny, { color: ddayColor }]}>{dday.small}</Text>
+          <Pressable
+            hitSlop={12}
+            style={styles.heart}
+            accessibilityLabel={saved ? '관심공고 해제' : '관심공고 저장'}
+            onPress={async () => toast.show(await toggle(notice))}>
+            <Ionicons name={saved ? 'heart' : 'heart-outline'} size={20} color={saved ? t.danger : t.textTertiary} />
+          </Pressable>
+        </View>
       </View>
-
-      <Pressable
-        hitSlop={14}
-        accessibilityLabel={saved ? '관심공고 해제' : '관심공고 저장'}
-        onPress={async () => toast.show(await toggle(notice))}>
-        <Ionicons name={saved ? 'heart' : 'heart-outline'} size={22} color={saved ? t.danger : t.textTertiary} />
-      </Pressable>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
+  row: { paddingLeft: Spacing.page },
+  inner: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: Spacing.md,
-    paddingHorizontal: Spacing.page,
-    paddingVertical: 11,
+    paddingVertical: 14,
+    paddingRight: Spacing.page,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  dday: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  ddayBig: { ...Type.bodyStrong, fontFamily: 'Pretendard-Bold', fontSize: 14, lineHeight: 17 },
-  ddaySmall: { ...Type.tiny, fontSize: 10, lineHeight: 13, opacity: 0.85 },
-  body: { flex: 1, gap: 2 },
+  body: { flex: 1, gap: 3 },
+  title: { fontFamily: Font.bold, fontSize: 15, lineHeight: 21, letterSpacing: -0.3 },
+  side: { alignItems: 'flex-end', minWidth: 52 },
+  dday: { fontFamily: Font.bold, fontSize: 15, lineHeight: 20, letterSpacing: -0.3 },
+  heart: { marginTop: 8 },
 });
