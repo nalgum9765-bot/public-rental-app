@@ -9,7 +9,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { STATUS_LABEL, getStatus } from '@/lib/date';
 
 /**
- * 공고 안의 매물 한 줄: 썸네일 / 보증금·월세 / 집 종류·평수·모집 / 기관·상태·지도 번호·지역 / 비교 선택.
+ * 공고 안의 매물 한 줄: 썸네일 / 보증금·월세 / 집 종류·평수·모집 / 상태·지도 번호·지역·준공 / 비교 선택.
  * 줄을 누르면 단지 정보, [비교]를 누르면 비교 목록에 담김.
  */
 export function ListingRow({
@@ -59,15 +59,11 @@ export function ListingRow({
           </Text>
           <View style={styles.tags}>
             <View style={[styles.tag, { backgroundColor: t.fill }]}>
-              <Text style={[Type.tiny, { color: t.textSecondary }]}>
-                {notice.provider} {notice.type}
-              </Text>
-            </View>
-            <View style={[styles.tag, { backgroundColor: t.fill }]}>
               <Text style={[Type.tiny, { color: statusColor }]}>{STATUS_LABEL[status]}</Text>
             </View>
             <Text style={[Type.caption, { color: t.textTertiary }]} numberOfLines={1}>
               📍지도 {pin} · {complex.district}
+              {complex.completed ? ` · ${complex.completed.slice(0, 4)}년 준공` : ''}
             </Text>
           </View>
         </View>
