@@ -36,7 +36,7 @@ export function ListingRow({
       onPress={() =>
         router.push({
           pathname: '/complex/[noticeId]/[complexId]',
-          params: { noticeId: notice.id, complexId: complex.id },
+          params: { noticeId: notice.id, complexId: complex.id, unit: unit.type },
         })
       }
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: t.pressed }]}

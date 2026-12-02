@@ -167,9 +167,9 @@ export const SORTS = {
   supply: { label: '모집인원 많은 순', fn: (a: Listing, b: Listing) => b.unit.supplyUnits - a.unit.supplyUnits },
   deposit: { label: '보증금 낮은 순', fn: (a: Listing, b: Listing) => a.unit.deposit - b.unit.deposit },
   rent: { label: '월세 낮은 순', fn: (a: Listing, b: Listing) => a.unit.rent - b.unit.rent },
-  // 준공 'YYYY-MM' 문자열 비교로 최근 것 먼저, 준공 정보 없는 집은 맨 뒤
+  // '준공일 빠른 순' = 신축(최근 준공)부터. 준공 'YYYY-MM' 비교, 준공 정보 없는 집은 맨 뒤
   newest: {
-    label: '신축 순 (최근 준공)',
+    label: '준공일 빠른 순',
     fn: (a: Listing, b: Listing) => (b.complex.completed ?? '').localeCompare(a.complex.completed ?? ''),
   },
 } as const;

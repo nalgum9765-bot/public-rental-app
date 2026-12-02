@@ -11,11 +11,9 @@ import { ListingMap } from '@/components/listing-map';
 import { BottomCTA, Chip, Divider, EmptyState, PrimaryButton, Tag } from '@/components/ui';
 import { Radius, Spacing, Type } from '@/constants/theme';
 import { useFavorites } from '@/context/favorites';
-import { useMy } from '@/context/my';
 import { useNotices } from '@/context/notices';
 import { toPyeong, type Complex, type Unit } from '@/data/complexes';
 import { displayTitle, isSampleNotice } from '@/data/notices';
-import { distanceKm, estimateMinutes } from '@/data/places';
 import { useTheme } from '@/hooks/use-theme';
 import { getStatus } from '@/lib/date';
 
@@ -33,28 +31,28 @@ const man = (v: number) =>
 
 /** 단지 정보: 기본정보 / 주택형별 임대조건(㎡·평) / 면적별 정보 / 위치 */
 export default function ComplexScreen() {
-  const { noticeId, complexId } = useLocalSearchParams<{ noticeId: string; complexId: string }>();
+  const { noticeId, complexId, unit: unitParam } = useLocalSearchParams<{
+    noticeId: string;
+    complexId: string;
+    unit?: string;
+  }>();
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { getById } = useNotices();
   const { saved } = useFavorites();
   const { setScrollView, headerProps, sectionProps, onScroll, active, jump } = useAnchors<SectionKey>(KEYS);
   const [pyeong, setPyeong] = useState(false);
-  const [unitIdx, setUnitIdx] = useState(0);
-  const { place } = useMy();
+  const [picked, setUnitIdx] = useState<number | null>(null); // 고르기 전에는 목록에서 누른 주택형
 
   const notice = getById(noticeId) ?? saved.find((n) => n.id === noticeId);
   const complex = notice?.complexes?.find((c) => c.id === complexId);
   if (!notice || !complex) return <EmptyState emoji="🫥" title="단지 정보를 찾을 수 없어요" />;
 
+  const unitIdx = picked ?? Math.max(0, complex.units.findIndex((u) => u.type === unitParam));
   const unit = complex.units[Math.min(unitIdx, complex.units.length - 1)];
   const area = (m2: number) => (pyeong ? `${toPyeong(m2)}평` : `${m2}㎡`);
   const supplyArea = (u: Unit) => Math.round((u.exclusive + u.common) * 100) / 100;
   const status = getStatus(notice.applyStart, notice.applyEnd);
-  const commute =
-    place && complex.latitude !== undefined && complex.longitude !== undefined
-      ? estimateMinutes(distanceKm(place, { latitude: complex.latitude, longitude: complex.longitude }))
-      : null;
 
   return (
     <View style={{ flex: 1, backgroundColor: t.background }}>
@@ -86,15 +84,6 @@ export default function ComplexScreen() {
           <SectionTitle title="단지 정보" />
           <View style={styles.pad}>
             <KVGrid rows={basicRows(complex, notice.type)} />
-            <Pressable onPress={() => router.push('/place')} style={styles.commute} accessibilityRole="button">
-              <Ionicons name="train-outline" size={15} color={t.primary} />
-              <Text style={[Type.captionStrong, { color: t.primary, flex: 1 }]}>
-                {commute !== null
-                  ? `${place?.name}까지 대중교통 약 ${commute}분 (추정)`
-                  : '출퇴근 기준 장소를 정하면 예상 시간을 보여드려요'}
-              </Text>
-              <Ionicons name="chevron-forward" size={13} color={t.primary} />
-            </Pressable>
           </View>
         </View>
         <Divider />
@@ -221,7 +210,6 @@ function SectionTitle({ title, right }: { title: string; right?: React.ReactNode
 }
 
 const styles = StyleSheet.create({
-  commute: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: Spacing.md },
   calcBtn: {
     flexDirection: 'row',
     alignItems: 'center',

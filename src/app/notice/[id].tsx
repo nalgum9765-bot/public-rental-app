@@ -10,7 +10,6 @@ import { ChoiceSheet } from '@/components/choice-sheet';
 import { Table, type Cell } from '@/components/data-table';
 import { ListingMap } from '@/components/listing-map';
 import { ListingRow } from '@/components/listing-row';
-import { DocsSection } from '@/components/notice/docs-section';
 import { TermInfo } from '@/components/term-info';
 import { BottomCTA, Chip, Divider, EmptyState, PrimaryButton, StatusBadge, Tag } from '@/components/ui';
 import { Font, Radius, Spacing, Type } from '@/constants/theme';
@@ -20,6 +19,7 @@ import { useNotices } from '@/context/notices';
 import { useProfile } from '@/context/profile';
 import { useToast } from '@/context/toast';
 import { listingKey, listingsOf, MAX_COMPARE, SORTS, type Listing, type SortKey } from '@/data/complexes';
+import { documentsFor } from '@/data/documents';
 import { distanceKm, estimateMinutes } from '@/data/places';
 import { displayTitle, isSampleNotice, type Notice } from '@/data/notices';
 import { useTheme } from '@/hooks/use-theme';
@@ -31,14 +31,13 @@ import { isUpcoming, noticeSchedule } from '@/lib/schedule';
 const SECTIONS = [
   { key: 'cond', label: '조건' },
   { key: 'list', label: '매물' },
-  { key: 'docs', label: '서류' },
   { key: 'sched', label: '일정' },
   { key: 'info', label: '정보' },
 ] as const;
 type SectionKey = (typeof SECTIONS)[number]['key'];
 const SECTION_KEYS = SECTIONS.map((s) => s.key);
 
-/** 공고 상세: 조건 → 매물(정렬·지도) → 서류 → 일정 → 공고 정보를 한 장에, 탭으로 이동 */
+/** 공고 상세: 조건 → 매물(정렬·지도) → 일정(서류 체크) → 공고 정보를 한 장에, 탭으로 이동 */
 export default function NoticeDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const t = useTheme();
@@ -172,13 +171,11 @@ export default function NoticeDetailScreen() {
         </View>
         <Divider />
         <View {...sectionProps('list')}>
-          <ListingsSection notice={notice} compare={compare} onToggleCompare={toggleCompare} />
-        </View>
-        <Divider />
-        <View {...sectionProps('docs')}>
-          <DocsSection
+          <ListingsSection
             notice={notice}
-            header={<H title="신청 서류 체크리스트" sub="준비한 서류를 체크해 두면 이 기기에 저장돼요" />}
+            compare={compare}
+            onToggleCompare={toggleCompare}
+            onClearCompare={() => setCompare([])}
           />
         </View>
         <Divider />
@@ -355,10 +352,12 @@ function ListingsSection({
   notice,
   compare,
   onToggleCompare,
+  onClearCompare,
 }: {
   notice: Notice;
   compare: string[];
   onToggleCompare: (key: string) => void;
+  onClearCompare: () => void;
 }) {
   const t = useTheme();
   const { place } = useMy();
@@ -367,6 +366,8 @@ function ListingsSection({
   const [district, setDistrict] = useState('전체');
   const [sheet, setSheet] = useState<'sort' | 'district' | null>(null);
   const [expanded, setExpanded] = useState(false);
+  // [비교]를 누르면 매물마다 선택 칸이 나타남 (평소에는 목록을 깔끔하게)
+  const [comparing, setComparing] = useState(false);
 
   const districts = useMemo(() => ['전체', ...new Set(complexes.map((c) => c.district))], [complexes]);
   const minutes = useMemo(() => {
@@ -404,7 +405,29 @@ function ListingsSection({
     <View style={{ paddingBottom: Spacing.xl }}>
       <H
         title={`이번 공고 매물 ${listings.length}`}
-        sub={`${complexes.length}곳 · 총 ${supply.toLocaleString()}세대 모집 · [비교]로 최대 3개를 나란히 볼 수 있어요`}
+        sub={
+          comparing
+            ? `비교할 매물을 최대 ${MAX_COMPARE}개 골라주세요`
+            : `${complexes.length}곳 · 총 ${supply.toLocaleString()}세대 모집`
+        }
+        right={
+          <Pressable
+            onPress={() => {
+              if (comparing) onClearCompare();
+              setComparing(!comparing);
+            }}
+            style={[
+              styles.compareToggle,
+              comparing ? { backgroundColor: t.fill } : { borderColor: t.primary, borderWidth: 1 },
+            ]}
+            accessibilityRole="button"
+            accessibilityState={{ selected: comparing }}>
+            {comparing ? null : <Ionicons name="git-compare-outline" size={14} color={t.primary} />}
+            <Text style={[Type.captionStrong, { color: comparing ? t.textSecondary : t.primary }]}>
+              {comparing ? '비교 취소' : '비교하기'}
+            </Text>
+          </Pressable>
+        }
       />
       <View style={[styles.pad, styles.chips]}>
         <Chip
@@ -436,7 +459,7 @@ function ListingsSection({
           listing={l}
           minutes={minutes?.[l.complex.id]}
           compared={compare.includes(listingKey(l))}
-          onToggleCompare={() => onToggleCompare(listingKey(l))}
+          onToggleCompare={comparing ? () => onToggleCompare(listingKey(l)) : undefined}
         />
       ))}
       {listings.length > PREVIEW ? (
@@ -499,9 +522,24 @@ function ListingsSection({
 function ScheduleSection({ notice, onApply }: { notice: Notice; onApply: () => void }) {
   const t = useTheme();
   const toast = useToast();
-  const { hasAlarm, toggleAlarm } = useMy();
+  const { hasAlarm, toggleAlarm, docsDone } = useMy();
   const status = getStatus(notice.applyStart, notice.applyEnd);
   const events = noticeSchedule(notice);
+  const docs = documentsFor(notice);
+  const docsReady = docs.filter((d) => docsDone(notice.id).includes(d.id)).length;
+  const docsButton = (
+    <Pressable
+      onPress={() => router.push({ pathname: '/docs/[noticeId]', params: { noticeId: notice.id } })}
+      style={[styles.inlineBtn, { borderColor: t.border }]}
+      accessibilityRole="button">
+      <Ionicons name="checkbox-outline" size={14} color={t.text} />
+      <Text style={[Type.captionStrong, { color: t.text }]}>서류 체크하기</Text>
+      <Text style={[Type.captionStrong, { color: docsReady === docs.length ? t.open : t.primary }]}>
+        {docsReady}/{docs.length}
+      </Text>
+      <Ionicons name="chevron-forward" size={14} color={t.text} />
+    </Pressable>
+  );
   // 지금 진행 중인(또는 다음에 올) 일정 하나를 강조
   const currentKey =
     status === 'open' ? 'applyEnd' : events.find((e) => daysUntil(e.end ?? e.date) >= 0)?.key;
@@ -574,6 +612,7 @@ function ScheduleSection({ notice, onApply }: { notice: Notice; onApply: () => v
                     </Pressable>
                   </View>
                 ) : null}
+                {e.key === 'docs' ? docsButton : null}
                 {current && e.key === 'applyEnd' ? (
                   <Pressable
                     onPress={onApply}
@@ -587,6 +626,7 @@ function ScheduleSection({ notice, onApply }: { notice: Notice; onApply: () => v
             </View>
           );
         })}
+        {events.some((e) => e.key === 'docs') ? null : <View style={{ marginBottom: Spacing.md }}>{docsButton}</View>}
         {isSampleNotice(notice) ? (
           <Text style={[Type.caption, { color: t.textTertiary }]}>서류 제출·계약 일정은 샘플이에요.</Text>
         ) : null}
@@ -643,6 +683,14 @@ const styles = StyleSheet.create({
   regionBox: { borderWidth: 1, paddingHorizontal: 6, height: 22, justifyContent: 'center', borderRadius: 4 },
   provider: { marginLeft: 'auto' },
   dates: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  compareToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    height: 30,
+    borderRadius: Radius.pill,
+  },
   headBtns: { flexDirection: 'row', gap: 6, marginTop: 2 },
   terms: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingTop: Spacing.md },
   tipLink: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingTop: 4 },

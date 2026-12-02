@@ -15,8 +15,8 @@ import { useProfile } from '@/context/profile';
 import { useRegion } from '@/context/region';
 import type { Notice } from '@/data/notices';
 import { useTheme } from '@/hooks/use-theme';
-import { daysUntil, formatDate, getStatus } from '@/lib/date';
-import { isClosingSoon, sortNotices } from '@/lib/notice-sort';
+import { daysUntil, getStatus } from '@/lib/date';
+import { sortNotices } from '@/lib/notice-sort';
 
 const GRID = 4; // 묶음마다 보여줄 카드 수 (2열 × 2줄)
 
@@ -40,9 +40,11 @@ export default function HomeScreen() {
         inRegion.filter((n) => eligibleTypes.includes(n.type) && getStatus(n.applyStart, n.applyEnd) !== 'closed'),
       )
     : [];
-  const soonCount = inRegion.filter(isClosingSoon).length;
+  // 최근 공고: 마감 안 된 공고를 공고일이 최근인 순으로
+  const recent = inRegion
+    .filter((n) => getStatus(n.applyStart, n.applyEnd) !== 'closed')
+    .sort((a, b) => b.announceDate.localeCompare(a.announceDate));
   const thisWeek = open.filter((n) => daysUntil(n.applyEnd) <= 7).length;
-  const savedOpen = saved.filter((n) => getStatus(n.applyStart, n.applyEnd) !== 'closed').length;
   const regionName = region ?? '전국';
 
   const toList = (status: string, focus = false): Href => ({
@@ -99,40 +101,20 @@ export default function HomeScreen() {
             <Text style={[Type.body, { color: t.textTertiary }]}>단지명, 지역, 청년·신혼부부로 검색</Text>
           </Pressable>
 
-          <View style={styles.stats}>
-            <Stat
-              label="접수중"
-              value={open.length}
-              sub={soonCount ? `3일 내 마감 ${soonCount}` : '마감 임박 없음'}
-              subColor={soonCount ? t.danger : undefined}
-              accent={t.primary}
-              loading={initialLoading}
-              onPress={() => router.navigate(toList('open'))}
-            />
-            <Stat
-              label="접수예정"
-              value={upcoming.length}
-              sub={upcoming[0] ? `${formatDate(upcoming[0].applyStart)} 시작` : '예정 없음'}
-              accent={t.text}
-              loading={initialLoading}
-              onPress={() => router.navigate(toList('upcoming'))}
-            />
-            <Stat
-              label="관심공고"
-              value={saved.length}
-              sub={savedOpen ? `진행 중 ${savedOpen}` : '♡로 저장해요'}
-              accent={t.danger}
-              onPress={() => router.navigate('/favorites')}
-            />
-          </View>
+          <Shortcuts savedCount={saved.length} />
         </View>
-
-        <Tools />
 
         {initialLoading ? (
           <GridSkeleton />
         ) : (
           <>
+            <Section
+              title="최근 공고"
+              hint="새로 올라온 순"
+              items={recent}
+              empty={`${regionName}에 진행 중인 공고가 없어요`}
+              onMore={() => router.navigate(toList(''))}
+            />
             {mine.length ? (
               <Section
                 title="나에게 맞는 공고"
@@ -180,89 +162,40 @@ export default function HomeScreen() {
   );
 }
 
-const TOOLS = [
-  { icon: 'calculator-outline', label: '전환 계산기', href: '/calc' },
-  { icon: 'document-text-outline', label: '내 신청 기록', href: '/applications' },
-  { icon: 'train-outline', label: '출퇴근 장소', href: '/place' },
-  { icon: 'book-outline', label: '용어 풀이', href: '/glossary' },
-] as const;
-
-/** 홈의 도구 줄: 계산기 · 신청 기록 · 출퇴근 · 용어 */
-function Tools() {
+/** 색 띠 안의 바로가기 아이콘: 자격진단 · 관심공고 · 신청 기록 · 전환 계산 · 용어 풀이 */
+function Shortcuts({ savedCount }: { savedCount: number }) {
   const t = useTheme();
-  const { applications, place } = useMy();
-  const sub: Record<string, string | undefined> = {
-    '/applications': applications.length ? `${applications.length}건` : undefined,
-    '/place': place?.name,
-  };
+  const { applications } = useMy();
+  const items = [
+    { icon: 'shield-checkmark', color: t.primary, label: '자격진단', go: () => router.navigate('/check') },
+    { icon: 'heart', color: t.danger, label: '관심공고', badge: savedCount, go: () => router.navigate('/favorites') },
+    { icon: 'document-text', color: t.open, label: '신청 기록', badge: applications.length, go: () => router.push('/applications') },
+    { icon: 'calculator', color: t.upcoming, label: '전환 계산', go: () => router.push('/calc') },
+    { icon: 'book', color: t.textSecondary, label: '용어 풀이', go: () => router.push('/glossary') },
+  ] as const;
   return (
-    <View style={styles.tools}>
-      {TOOLS.map((x) => (
+    <View style={styles.shortcuts}>
+      {items.map((x) => (
         <Pressable
-          key={x.href}
-          onPress={() => router.push(x.href)}
-          style={({ pressed }) => [styles.tool, pressScale(pressed)]}
+          key={x.label}
+          onPress={x.go}
+          style={({ pressed }) => [styles.shortcut, pressScale(pressed)]}
           accessibilityRole="button"
           accessibilityLabel={x.label}>
-          <View style={[styles.toolIcon, { backgroundColor: t.fill }]}>
-            <Ionicons name={x.icon} size={20} color={t.textSecondary} />
+          <View style={[styles.shortcutIcon, { backgroundColor: t.card }]}>
+            <Ionicons name={x.icon} size={21} color={x.color} />
+            {'badge' in x && x.badge ? (
+              <View style={[styles.badge, { backgroundColor: t.danger }]}>
+                <Text style={[Type.tiny, { color: '#fff' }]}>{x.badge}</Text>
+              </View>
+            ) : null}
           </View>
           <Text style={[Type.captionStrong, { color: t.text }]} numberOfLines={1}>
             {x.label}
           </Text>
-          {sub[x.href] ? (
-            <Text style={[Type.tiny, { color: t.primary }]} numberOfLines={1}>
-              {sub[x.href]}
-            </Text>
-          ) : null}
         </Pressable>
       ))}
     </View>
-  );
-}
-
-function Stat({
-  label,
-  value,
-  sub,
-  subColor,
-  accent,
-  onPress,
-  loading,
-}: {
-  label: string;
-  value: number;
-  sub: string;
-  subColor?: string;
-  accent: string;
-  onPress: () => void;
-  loading?: boolean;
-}) {
-  const t = useTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${label} ${value}건, ${sub}`}
-      style={({ pressed }) => [styles.stat, { backgroundColor: t.card }, pressScale(pressed)]}>
-      <Text style={[Type.captionStrong, { color: t.textSecondary }]}>{label}</Text>
-      {loading ? (
-        <>
-          <Skeleton width={36} height={22} style={{ marginVertical: 2 }} />
-          <Skeleton width={60} height={11} />
-        </>
-      ) : (
-        <>
-          <Text style={[styles.statNum, { color: accent }]}>
-            {value}
-            <Text style={[Type.captionStrong, { color: accent }]}>건</Text>
-          </Text>
-          <Text style={[Type.tiny, { color: subColor ?? t.textTertiary }]} numberOfLines={1}>
-            {sub}
-          </Text>
-        </>
-      )}
-    </Pressable>
   );
 }
 
@@ -350,9 +283,20 @@ function GridSkeleton() {
 }
 
 const styles = StyleSheet.create({
-  tools: { flexDirection: 'row', paddingHorizontal: Spacing.md, paddingTop: Spacing.lg, paddingBottom: Spacing.xs },
-  tool: { flex: 1, alignItems: 'center', gap: 5 },
-  toolIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  shortcuts: { flexDirection: 'row', marginTop: Spacing.md, marginHorizontal: -Spacing.xs },
+  shortcut: { flex: 1, alignItems: 'center', gap: 6 },
+  shortcutIcon: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  badge: {
+    position: 'absolute',
+    top: -4,
+    right: -6,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   pad: { paddingHorizontal: Spacing.page },
   band: {
     paddingHorizontal: Spacing.page,
@@ -374,21 +318,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     height: 44,
   },
-  stats: { flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.md },
-  stat: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 4,
-    borderRadius: Radius.md,
-    gap: 2,
-    shadowColor: '#1B3A6B',
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
-  },
-  statNum: { fontFamily: Font.bold, fontSize: 20, lineHeight: 26, letterSpacing: -0.5 },
   section: { paddingTop: Spacing.xl },
   sectionHead: {
     flexDirection: 'row',

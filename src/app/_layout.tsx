@@ -82,6 +82,7 @@ export default function RootLayout() {
                     <Stack.Screen name="complex/[noticeId]/[complexId]" options={{ title: '단지 정보' }} />
                     <Stack.Screen name="listing-map/[id]" options={{ title: '매물 지도' }} />
                     <Stack.Screen name="compare/[noticeId]" options={{ title: '매물 비교' }} />
+                    <Stack.Screen name="docs/[noticeId]" options={{ title: '신청 서류 체크' }} />
                     <Stack.Screen name="calc" options={{ title: '보증금↔월세 계산기' }} />
                     <Stack.Screen name="glossary" options={{ title: '용어 풀이' }} />
                     <Stack.Screen name="place" options={{ title: '출퇴근 기준 장소' }} />

@@ -150,12 +150,24 @@ export default function CompareScreen() {
                 <Ionicons name="close" size={14} color="#fff" />
               </Pressable>
             </View>
-            <Text style={[Type.captionStrong, { color: t.text }]} numberOfLines={2}>
-              {l.complex.name}
-            </Text>
-            <Text style={[Type.tiny, { color: t.textSecondary }]}>
-              {l.unit.type} · 📍지도 {l.pin}
-            </Text>
+            <Pressable
+              onPress={() =>
+                router.push({
+                  pathname: '/complex/[noticeId]/[complexId]',
+                  params: { noticeId: notice.id, complexId: l.complex.id, unit: l.unit.type },
+                })
+              }
+              style={{ gap: 2 }}
+              accessibilityRole="link"
+              accessibilityLabel={`${l.complex.name} ${l.unit.type} 상세 정보`}>
+              <Text style={[Type.captionStrong, { color: t.text }]} numberOfLines={2}>
+                {l.complex.name}
+                <Text style={{ color: t.textTertiary }}> ›</Text>
+              </Text>
+              <Text style={[Type.tiny, { color: t.textSecondary }]}>
+                {l.unit.type} · 📍지도 {l.pin}
+              </Text>
+            </Pressable>
           </View>
         ))}
         {listings.length < 3 ? (
