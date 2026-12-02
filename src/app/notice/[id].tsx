@@ -11,7 +11,6 @@ import { Table, type Cell } from '@/components/data-table';
 import { ListingMap } from '@/components/listing-map';
 import { ListingRow } from '@/components/listing-row';
 import { DocsSection } from '@/components/notice/docs-section';
-import { QnaPreview } from '@/components/notice/qna-preview';
 import { TermInfo } from '@/components/term-info';
 import { BottomCTA, Chip, Divider, EmptyState, PrimaryButton, StatusBadge, Tag } from '@/components/ui';
 import { Font, Radius, Spacing, Type } from '@/constants/theme';
@@ -34,13 +33,12 @@ const SECTIONS = [
   { key: 'list', label: '매물' },
   { key: 'docs', label: '서류' },
   { key: 'sched', label: '일정' },
-  { key: 'qna', label: 'Q&A' },
   { key: 'info', label: '정보' },
 ] as const;
 type SectionKey = (typeof SECTIONS)[number]['key'];
 const SECTION_KEYS = SECTIONS.map((s) => s.key);
 
-/** 공고 상세: 조건 → 매물(정렬·지도) → 서류 → 일정 → Q&A → 공고 정보를 한 장에, 탭으로 이동 */
+/** 공고 상세: 조건 → 매물(정렬·지도) → 서류 → 일정 → 공고 정보를 한 장에, 탭으로 이동 */
 export default function NoticeDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const t = useTheme();
@@ -186,10 +184,6 @@ export default function NoticeDetailScreen() {
         <Divider />
         <View {...sectionProps('sched')}>
           <ScheduleSection notice={notice} onApply={open} />
-        </View>
-        <Divider />
-        <View {...sectionProps('qna')}>
-          <QnaPreview notice={notice} header={<H title="이 공고 Q&A" sub="신청자끼리 묻고 답해요" />} />
         </View>
         <Divider />
         <View {...sectionProps('info')}>

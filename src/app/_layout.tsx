@@ -6,7 +6,6 @@ import { useEffect } from 'react';
 import { Platform, useColorScheme } from 'react-native';
 
 import { Colors, Font, FontFiles, Type } from '@/constants/theme';
-import { CommunityProvider } from '@/context/community';
 import { FavoritesProvider } from '@/context/favorites';
 import { MyProvider } from '@/context/my';
 import { NotificationRouter } from '@/components/notification-router';
@@ -68,7 +67,6 @@ export default function RootLayout() {
               <ProfileProvider>
                 <RegionProvider>
                   <MyProvider>
-                  <CommunityProvider>
                   <NotificationRouter />
                   <Stack
                     screenOptions={{
@@ -84,13 +82,11 @@ export default function RootLayout() {
                     <Stack.Screen name="complex/[noticeId]/[complexId]" options={{ title: '단지 정보' }} />
                     <Stack.Screen name="listing-map/[id]" options={{ title: '매물 지도' }} />
                     <Stack.Screen name="compare/[noticeId]" options={{ title: '매물 비교' }} />
-                    <Stack.Screen name="qna/[noticeId]" options={{ title: '공고 Q&A' }} />
                     <Stack.Screen name="calc" options={{ title: '보증금↔월세 계산기' }} />
                     <Stack.Screen name="glossary" options={{ title: '용어 풀이' }} />
                     <Stack.Screen name="place" options={{ title: '출퇴근 기준 장소' }} />
                     <Stack.Screen name="applications" options={{ title: '내 신청 기록' }} />
                   </Stack>
-                  </CommunityProvider>
                   </MyProvider>
                 </RegionProvider>
               </ProfileProvider>
