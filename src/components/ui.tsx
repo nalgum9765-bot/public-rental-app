@@ -206,7 +206,7 @@ export function PrimaryButton({
 }) {
   const t = useTheme();
   const colors = {
-    filled: { bg: t.primary, bgPressed: t.primaryPressed, fg: t.onPrimary },
+    filled: { bg: t.brand, bgPressed: t.brandPressed, fg: t.onBrand },
     soft: { bg: t.primarySoft, bgPressed: t.primarySoft, fg: t.primary },
     gray: { bg: t.fill, bgPressed: t.pressed, fg: t.textSecondary },
   }[variant];

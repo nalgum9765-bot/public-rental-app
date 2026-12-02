@@ -1,58 +1,73 @@
 import { Platform, type TextStyle } from 'react-native';
 
 /** 글자색은 흰/옅은 회색 배경에서 대비 4.5:1 이상 (WCAG AA) — 바꿀 때 대비를 다시 확인하세요 */
+/**
+ * 색 체계 — 앱 캐릭터 '집'에 맞춘 따뜻한 팔레트.
+ * · ink(먹색): 캐릭터 테두리·지붕 → 글자와 강한 강조
+ * · brand(노랑): 캐릭터의 반짝이·우산 → 큰 버튼과 브랜드 포인트 (글자는 ink)
+ * · primary(파랑): 빗방울 → 링크·선택·숫자 강조처럼 '글자'로 쓰는 강조색 (흰 바탕 대비 4.5:1 이상)
+ * · 배경·회색은 캐릭터 몸통 같은 크림빛이 살짝 도는 따뜻한 회색
+ */
 export const Colors = {
   light: {
-    text: '#191F28',
-    textSecondary: '#4E5968',
-    textTertiary: '#646E7B',
+    text: '#1F1E1C',
+    textSecondary: '#4D4A45',
+    textTertiary: '#6B665E',
     background: '#FFFFFF',
     card: '#FFFFFF',
-    subtle: '#F9FAFB', // 아주 옅은 박스
-    fill: '#F2F4F6', // 입력창·칩·회색 버튼
-    divider: '#F2F4F6', // 구역을 나누는 굵은 띠
-    pressed: '#F2F4F6', // 행을 눌렀을 때
-    border: '#E5E8EB',
-    primary: '#1B64DA',
-    primaryPressed: '#1550B8',
-    primarySoft: '#E8F3FF',
+    subtle: '#FAF8F4', // 아주 옅은 박스
+    fill: '#F3F0EA', // 입력창·칩·회색 버튼
+    divider: '#F3F0EA', // 구역을 나누는 굵은 띠
+    pressed: '#F3F0EA', // 행을 눌렀을 때
+    border: '#E8E3DA',
+    brand: '#FFC93C', // 노랑: 큰 버튼·브랜드 포인트
+    brandPressed: '#F5B914',
+    brandSoft: '#FFF4D4',
+    onBrand: '#1F1E1C',
+    primary: '#2563D9', // 파랑: 글자 강조·링크·선택
+    primaryPressed: '#1D50B5',
+    primarySoft: '#EAF1FF',
     onPrimary: '#FFFFFF',
-    open: '#007A46',
-    openSoft: '#E4F7EE',
-    upcoming: '#A85A00',
-    upcomingSoft: '#FFF3E0',
-    closed: '#646E7B',
-    closedSoft: '#F2F4F6',
-    danger: '#D12836',
-    dangerSoft: '#FEECEE',
+    open: '#0F7A4A',
+    openSoft: '#E3F5EB',
+    upcoming: '#A55800',
+    upcomingSoft: '#FFF1DC',
+    closed: '#6B665E',
+    closedSoft: '#F3F0EA',
+    danger: '#D33B3B', // 캐릭터 하트보다 진한 코랄레드
+    dangerSoft: '#FDECEA',
     tabBar: '#FFFFFF',
-    band: '#EAF2FF', // 홈 상단 색 띠
+    band: '#FFF6DE', // 홈 상단 크림색 띠
   },
   dark: {
-    text: '#F2F4F6',
-    textSecondary: '#B0B8C1',
-    textTertiary: '#959EA9',
-    background: '#17171C',
-    card: '#17171C',
-    subtle: '#1E1E24',
-    fill: '#2C2C35',
-    divider: '#101013',
-    pressed: '#222229',
-    border: '#2C2C35',
-    primary: '#64A6FF',
-    primaryPressed: '#4B96FF',
-    primarySoft: '#1A2B45',
-    onPrimary: '#0D1726',
-    open: '#2FCB86',
-    openSoft: '#123526',
-    upcoming: '#FFA53D',
-    upcomingSoft: '#3A2911',
-    closed: '#959EA9',
-    closedSoft: '#26262C',
-    danger: '#FF6370',
-    dangerSoft: '#3A1D21',
-    tabBar: '#17171C',
-    band: '#17243B',
+    text: '#F3F0EA',
+    textSecondary: '#BDB7AD',
+    textTertiary: '#9D978C',
+    background: '#191816',
+    card: '#191816',
+    subtle: '#211F1C',
+    fill: '#2D2A26',
+    divider: '#100F0E',
+    pressed: '#25231F',
+    border: '#2D2A26',
+    brand: '#FFC93C',
+    brandPressed: '#F5B914',
+    brandSoft: '#3A3018',
+    onBrand: '#1F1E1C',
+    primary: '#6FA6FF',
+    primaryPressed: '#5794FA',
+    primarySoft: '#1C2A44',
+    onPrimary: '#0E1726',
+    open: '#3CCB8A',
+    openSoft: '#14342A',
+    upcoming: '#FFAE4A',
+    upcomingSoft: '#3A2A14',
+    closed: '#9D978C',
+    closedSoft: '#26241F',
+    danger: '#FF6B6B',
+    dangerSoft: '#3D1E1E',
+    tabBar: '#191816',
+    band: '#2A2416',
   },
 } as const;
 

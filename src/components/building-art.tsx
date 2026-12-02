@@ -12,7 +12,7 @@ const TINT: Record<HousingType, { sky: string; accent: string }> = {
   통합공공임대: { sky: '#DAF0F3', accent: '#178C9E' },
   매입임대: { sky: '#FCEBD6', accent: '#D27A12' },
   전세임대: { sky: '#FBE3EC', accent: '#C9467A' },
-  장기전세: { sky: '#E3E8EF', accent: '#4E5968' },
+  장기전세: { sky: '#ECE7DE', accent: '#5E5850' },
 };
 
 function seeded(seed: string) {
@@ -55,12 +55,12 @@ export function BuildingArt({ seed, type }: { seed: string; type: HousingType })
     return { far: farBlocks, near: nearBlocks, trees: treeList };
   }, [seed, low]);
 
-  const skyTop = dark ? '#1E2532' : sky;
-  const skyBottom = dark ? '#262E3D' : '#FFFFFF';
-  const farFill = dark ? '#323B4C' : sky;
-  const facade = dark ? '#3A4456' : '#FFFFFF';
-  const windowFill = dark ? '#56627A' : '#D9E0EA';
-  const ground = dark ? '#2C3546' : '#E8EEF4';
+  const skyTop = dark ? '#26231F' : sky;
+  const skyBottom = dark ? '#2D2A25' : '#FFFFFF';
+  const farFill = dark ? '#36322B' : sky;
+  const facade = dark ? '#403B33' : '#FFFFFF';
+  const windowFill = dark ? '#5E574B' : '#E2DDD3';
+  const ground = dark ? '#302C26' : '#EEEAE2';
 
   return (
     <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice">

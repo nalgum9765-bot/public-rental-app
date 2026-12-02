@@ -78,8 +78,8 @@ export default function HomeScreen() {
             accessibilityRole="button"
             accessibilityLabel={`지역 선택, 현재 ${regionName}`}>
             <Text style={[Type.display, { color: t.text }]}>{regionName}</Text>
-            <View style={[styles.regionBtn, { backgroundColor: t.primary }]}>
-              <Ionicons name="chevron-down" size={14} color={t.onPrimary} />
+            <View style={[styles.regionBtn, { backgroundColor: t.brand }]}>
+              <Ionicons name="chevron-down" size={14} color={t.onBrand} />
             </View>
           </Pressable>
           <Text style={[Type.body, { color: t.textSecondary, marginBottom: Spacing.md }]}>
@@ -249,17 +249,15 @@ function CheckPromo() {
   return (
     <Pressable
       onPress={() => router.push('/check')}
-      style={({ pressed }) => [styles.promo, { backgroundColor: t.primarySoft }, pressScale(pressed)]}>
-      <View style={[styles.promoIcon, { backgroundColor: t.primary }]}>
-        <Ionicons name="shield-checkmark" size={18} color={t.onPrimary} />
-      </View>
+      style={({ pressed }) => [styles.promo, { backgroundColor: t.brandSoft }, pressScale(pressed)]}>
+      <Mascot pose="shield" width={64} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={[Type.bodyStrong, { color: t.text }]}>내가 신청할 수 있는 공고만 보고 싶다면</Text>
         <Text style={[Type.caption, { color: t.textSecondary }]}>
           1분 자격진단 후 홈에 &apos;나에게 맞는 공고&apos;가 생겨요
         </Text>
       </View>
-      <Ionicons name="chevron-forward" size={16} color={t.primary} />
+      <Ionicons name="chevron-forward" size={16} color={t.textSecondary} />
     </Pressable>
   );
 }
@@ -335,6 +333,5 @@ const styles = StyleSheet.create({
     padding: Spacing.md,
     borderRadius: Radius.md,
   },
-  promoIcon: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   source: { textAlign: 'center', marginTop: Spacing.xxl },
 });

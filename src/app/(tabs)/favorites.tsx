@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -10,6 +9,7 @@ import { Radius, Spacing, Type } from '@/constants/theme';
 import { useFavorites } from '@/context/favorites';
 import { useMy } from '@/context/my';
 import { useProfile } from '@/context/profile';
+import { Mascot } from '@/components/mascot';
 import { usePermission } from '@/context/permission';
 import { useToast } from '@/context/toast';
 import { useTheme } from '@/hooks/use-theme';
@@ -60,9 +60,9 @@ export default function FavoritesScreen() {
           {/* 내 자격진단 */}
           <Pressable
             onPress={() => router.push('/check')}
-            style={({ pressed }) => [styles.checkCard, { backgroundColor: t.primarySoft }, pressed && { opacity: 0.85 }]}
+            style={({ pressed }) => [styles.checkCard, { backgroundColor: t.brandSoft }, pressed && { opacity: 0.85 }]}
             accessibilityRole="button">
-            <Ionicons name="shield-checkmark" size={22} color={t.primary} />
+            <Mascot pose="shield" width={56} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[Type.bodyStrong, { color: t.text }]}>
                 {profile ? `신청 가능한 유형 ${eligibleTypes.length}개` : '자격진단을 해보세요'}

@@ -63,7 +63,7 @@ export function Onboarding() {
             {SLIDES.map((_, k) => (
               <View
                 key={k}
-                style={[styles.dot, { backgroundColor: k === i ? t.primary : t.border, width: k === i ? 18 : 6 }]}
+                style={[styles.dot, { backgroundColor: k === i ? t.text : t.border, width: k === i ? 18 : 6 }]}
               />
             ))}
           </View>
