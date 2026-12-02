@@ -2,15 +2,16 @@ import { Platform, type TextStyle } from 'react-native';
 
 /** 글자색은 흰/옅은 회색 배경에서 대비 4.5:1 이상 (WCAG AA) — 바꿀 때 대비를 다시 확인하세요 */
 /**
- * 색 체계 — 차콜과 파랑 두 계열만 써요.
+ * 색 체계 — 차콜과 연두 두 계열만 써요.
  * · 차콜: 글자, 아이콘, 선택된 칩, 회색 배경(같은 계열의 옅은 톤)
- * · 파랑: 큰 버튼, '접수중', 링크·D-day 같은 강조 글자, 스위치
+ * · 연두: 큰 버튼·'접수중' 배지(밝은 연두 바탕 + 차콜 글자), 강조 글자·링크(같은 계열의 진한 초록)
  * 예외로 빨강은 '마감 임박'과 경고·하트에만 써요.
  * (primary·brand·open 같은 이름은 화면 코드 호환용 — 값은 위 두 계열로 맞춤)
- * 글자색은 흰 바탕 대비 4.5:1 이상.
+ * 글자색은 바탕 대비 4.5:1 이상 (진한 초록 #3B7A17: 흰 바탕 5.3, 연두 바탕 4.8).
  */
 const CHARCOAL = '#1F2125';
-const BLUE = '#2563D9';
+const LIME = '#8BD450'; // 밝은 연두 (바탕용, 위 글자는 차콜)
+const GREEN = '#3B7A17'; // 진한 초록 (글자용)
 export const Colors = {
   light: {
     text: CHARCOAL,
@@ -23,16 +24,16 @@ export const Colors = {
     divider: '#F1F3F5',
     pressed: '#F1F3F5',
     border: '#E3E6EA',
-    brand: BLUE, // 큰 버튼 (흰 글자)
-    brandPressed: '#1D50B5',
-    brandSoft: '#EAF1FF',
-    onBrand: '#FFFFFF',
-    primary: BLUE, // 강조 글자
-    primaryPressed: '#1D50B5',
-    primarySoft: '#EAF1FF',
+    brand: LIME, // 큰 버튼 (차콜 글자)
+    brandPressed: '#79C23E',
+    brandSoft: '#EEF8E3',
+    onBrand: CHARCOAL,
+    primary: GREEN, // 강조 글자
+    primaryPressed: '#2F6312',
+    primarySoft: '#EEF8E3',
     onPrimary: '#FFFFFF',
-    open: BLUE,
-    openSoft: '#EAF1FF',
+    open: GREEN,
+    openSoft: '#EEF8E3',
     upcoming: '#4A4E55',
     upcomingSoft: '#F1F3F5',
     closed: '#666B73',
@@ -40,7 +41,7 @@ export const Colors = {
     danger: '#D33B3B',
     dangerSoft: '#FDECEC',
     tabBar: '#FFFFFF',
-    band: '#EAF2FF', // 홈 상단 연한 파랑 띠
+    band: '#F0F9E6', // 홈 상단 연한 연두 띠
   },
   dark: {
     text: '#F1F3F5',
@@ -53,16 +54,16 @@ export const Colors = {
     divider: '#0F1012',
     pressed: '#232428',
     border: '#2A2C31',
-    brand: '#6FA6FF',
-    brandPressed: '#5794FA',
-    brandSoft: '#1C2A44',
-    onBrand: '#0E1726',
-    primary: '#6FA6FF',
-    primaryPressed: '#5794FA',
-    primarySoft: '#1C2A44',
-    onPrimary: '#0E1726',
-    open: '#6FA6FF',
-    openSoft: '#1C2A44',
+    brand: '#9BE05C',
+    brandPressed: '#8AD24A',
+    brandSoft: '#22301A',
+    onBrand: '#16210E',
+    primary: '#9BE05C',
+    primaryPressed: '#8AD24A',
+    primarySoft: '#22301A',
+    onPrimary: '#16210E',
+    open: '#9BE05C',
+    openSoft: '#22301A',
     upcoming: '#B3B8C0',
     upcomingSoft: '#2A2C31',
     closed: '#9399A2',
@@ -70,7 +71,7 @@ export const Colors = {
     danger: '#FF6B6B',
     dangerSoft: '#3D1E1E',
     tabBar: '#17181B',
-    band: '#17243B',
+    band: '#1D2A17',
   },
 } as const;
 
