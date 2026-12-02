@@ -4,7 +4,7 @@ import { Platform, type TextStyle } from 'react-native';
 /**
  * 색 체계 — 차콜과 연두 두 계열만 써요.
  * · 차콜: 글자, 아이콘, 선택된 칩, 회색 배경(같은 계열의 옅은 톤)
- * · 연두: 큰 버튼·'접수중' 배지(밝은 연두 바탕 + 차콜 글자), 강조 글자·링크(같은 계열의 진한 초록)
+ * · 연두: 포인트에만 — 큰 버튼·'접수중' 배지(밝은 연두 + 차콜 글자), 강조 글자(진한 초록). 넓은 면(띠·카드·그림 바탕)에는 쓰지 않아요
  * 예외로 빨강은 '마감 임박'과 경고·하트에만 써요.
  * (primary·brand·open 같은 이름은 화면 코드 호환용 — 값은 위 두 계열로 맞춤)
  * 글자색은 바탕 대비 4.5:1 이상 (진한 초록 #3B7A17: 흰 바탕 5.3, 연두 바탕 4.8).
@@ -41,7 +41,7 @@ export const Colors = {
     danger: '#D33B3B',
     dangerSoft: '#FDECEC',
     tabBar: '#FFFFFF',
-    band: '#F0F9E6', // 홈 상단 연한 연두 띠
+    band: '#F3F4F6', // 홈 상단 띠 (중립 회색 — 연두는 포인트에만)
   },
   dark: {
     text: '#F1F3F5',
@@ -71,7 +71,7 @@ export const Colors = {
     danger: '#FF6B6B',
     dangerSoft: '#3D1E1E',
     tabBar: '#17181B',
-    band: '#1D2A17',
+    band: '#202125',
   },
 } as const;
 

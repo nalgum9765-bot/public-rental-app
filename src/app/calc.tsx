@@ -109,7 +109,7 @@ export default function CalcScreen() {
         </View>
 
         {/* 결과 */}
-        <View style={[styles.result, { backgroundColor: t.primarySoft }]}>
+        <View style={[styles.result, { backgroundColor: t.subtle, borderColor: t.border, borderWidth: 1 }]}>
           <Text style={[Type.captionStrong, { color: t.primary }]}>바꾼 뒤</Text>
           <Text style={[styles.big, { color: t.text }]}>
             보증금 {man(newDeposit)}원 · 월세 {newRent.toFixed(1).replace(/\.0$/, '')}만원

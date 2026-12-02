@@ -60,7 +60,7 @@ export default function FavoritesScreen() {
           {/* 내 자격진단 */}
           <Pressable
             onPress={() => router.push('/check')}
-            style={({ pressed }) => [styles.checkCard, { backgroundColor: t.brandSoft }, pressed && { opacity: 0.85 }]}
+            style={({ pressed }) => [styles.checkCard, { backgroundColor: t.subtle, borderColor: t.border, borderWidth: 1 }, pressed && { opacity: 0.85 }]}
             accessibilityRole="button">
             <Mascot pose="shield" width={56} />
             <View style={{ flex: 1, gap: 2 }}>

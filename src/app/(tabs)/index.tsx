@@ -249,7 +249,7 @@ function CheckPromo() {
   return (
     <Pressable
       onPress={() => router.push('/check')}
-      style={({ pressed }) => [styles.promo, { backgroundColor: t.brandSoft }, pressScale(pressed)]}>
+      style={({ pressed }) => [styles.promo, { backgroundColor: t.subtle, borderColor: t.border, borderWidth: 1 }, pressScale(pressed)]}>
       <Mascot pose="shield" width={64} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={[Type.bodyStrong, { color: t.text }]}>내가 신청할 수 있는 공고만 보고 싶다면</Text>

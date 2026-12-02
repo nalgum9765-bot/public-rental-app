@@ -4,8 +4,8 @@ import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-na
 import type { HousingType } from '@/data/notices';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
-/** 모든 유형이 같은 색: 연한 연두 하늘 + 차콜 포인트. 유형은 카드의 태그로 구분 */
-const TINT = { sky: '#E6F5D6', accent: '#3A3E45' };
+/** 모든 유형이 같은 색: 옅은 회색 하늘 + 차콜 포인트 (작은 나무만 연두). 유형은 카드의 태그로 구분 */
+const TINT = { sky: '#ECEEF1', accent: '#3A3E45' };
 
 function seeded(seed: string) {
   let s = [...seed].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 2147483647, 11) || 1;
@@ -102,7 +102,7 @@ export function BuildingArt({ seed, type }: { seed: string; type: HousingType })
       <Rect x="0" y={GROUND} width={W} height={H - GROUND} fill={ground} />
       {trees.map((tr, i) => (
         <G key={i}>
-          <Rect x={tr.x - 0.8} y={GROUND - 4} width={1.6} height={5} fill={dark ? '#454950' : '#9AA39A'} />
+          <Rect x={tr.x - 0.8} y={GROUND - 4} width={1.6} height={5} fill={dark ? '#454950' : '#9AA0A8'} />
           <Circle cx={tr.x} cy={GROUND - 4 - tr.r} r={tr.r} fill={dark ? '#3E5530' : '#B9DE93'} />
         </G>
       ))}
