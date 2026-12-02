@@ -42,7 +42,7 @@
       [
         "expo-notifications",
         {
-          "color": "#3B7A17"
+          "color": "#12706B"
         }
       ],
       "expo-background-task",

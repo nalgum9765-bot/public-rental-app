@@ -2,16 +2,19 @@ import { Platform, type TextStyle } from 'react-native';
 
 /** 글자색은 흰/옅은 회색 배경에서 대비 4.5:1 이상 (WCAG AA) — 바꿀 때 대비를 다시 확인하세요 */
 /**
- * 색 체계 — 차콜과 연두 두 계열만 써요.
- * · 차콜: 글자, 아이콘, 선택된 칩, 회색 배경(같은 계열의 옅은 톤)
- * · 연두: 포인트에만 — 큰 버튼·'접수중' 배지(밝은 연두 + 차콜 글자), 강조 글자(진한 초록). 넓은 면(띠·카드·그림 바탕)에는 쓰지 않아요
+ * 색 체계 — 차콜 + 메인색(딥틸) + 연두 포인트. 메인색은 아래 MAIN 네 줄만 바꾸면 전체가 바뀌어요.
+ * · 차콜: 글자, 아이콘, 회색 배경(같은 계열의 옅은 톤)
+ * · 메인색(MAIN): 큰 버튼(흰 글자), 강조 글자·숫자, 지역 버튼, 스위치
+ * · 연두(LIME): 작은 포인트에만 — '접수중' 배지, 지도 핀. 넓은 면에는 쓰지 않아요
  * 예외로 빨강은 '마감 임박'과 경고·하트에만 써요.
- * (primary·brand·open 같은 이름은 화면 코드 호환용 — 값은 위 두 계열로 맞춤)
- * 글자색은 바탕 대비 4.5:1 이상 (진한 초록 #3B7A17: 흰 바탕 5.3, 연두 바탕 4.8).
+ * (primary·brand·open 같은 이름은 화면 코드 호환용)
  */
 const CHARCOAL = '#1F2125';
-const LIME = '#8BD450'; // 밝은 연두 (바탕용, 위 글자는 차콜)
-const GREEN = '#3B7A17'; // 진한 초록 (글자용)
+const MAIN = '#12706B'; // 딥틸
+const MAIN_DARK = '#5FC9BE';
+const MAIN_SOFT = '#E6F3F2';
+const MAIN_SOFT_DARK = '#173230';
+const LIME = '#8BD450';
 export const Colors = {
   light: {
     text: CHARCOAL,
@@ -24,16 +27,18 @@ export const Colors = {
     divider: '#F1F3F5',
     pressed: '#F1F3F5',
     border: '#E3E6EA',
-    brand: LIME, // 큰 버튼 (차콜 글자)
-    brandPressed: '#79C23E',
-    brandSoft: '#EEF8E3',
-    onBrand: CHARCOAL,
-    primary: GREEN, // 강조 글자
-    primaryPressed: '#2F6312',
-    primarySoft: '#EEF8E3',
+    brand: MAIN, // 큰 버튼 (흰 글자)
+    brandPressed: MAIN,
+    brandSoft: MAIN_SOFT,
+    onBrand: '#FFFFFF',
+    primary: MAIN, // 강조 글자
+    primaryPressed: MAIN,
+    primarySoft: MAIN_SOFT,
     onPrimary: '#FFFFFF',
-    open: GREEN,
-    openSoft: '#EEF8E3',
+    accent: LIME, // 연두 포인트 (위 글자는 차콜)
+    onAccent: CHARCOAL,
+    open: MAIN,
+    openSoft: MAIN_SOFT,
     upcoming: '#4A4E55',
     upcomingSoft: '#F1F3F5',
     closed: '#666B73',
@@ -41,7 +46,7 @@ export const Colors = {
     danger: '#D33B3B',
     dangerSoft: '#FDECEC',
     tabBar: '#FFFFFF',
-    band: '#F3F4F6', // 홈 상단 띠 (중립 회색 — 연두는 포인트에만)
+    band: '#F3F4F6',
   },
   dark: {
     text: '#F1F3F5',
@@ -54,16 +59,18 @@ export const Colors = {
     divider: '#0F1012',
     pressed: '#232428',
     border: '#2A2C31',
-    brand: '#9BE05C',
-    brandPressed: '#8AD24A',
-    brandSoft: '#22301A',
-    onBrand: '#16210E',
-    primary: '#9BE05C',
-    primaryPressed: '#8AD24A',
-    primarySoft: '#22301A',
-    onPrimary: '#16210E',
-    open: '#9BE05C',
-    openSoft: '#22301A',
+    brand: MAIN_DARK,
+    brandPressed: MAIN_DARK,
+    brandSoft: MAIN_SOFT_DARK,
+    onBrand: '#111418',
+    primary: MAIN_DARK,
+    primaryPressed: MAIN_DARK,
+    primarySoft: MAIN_SOFT_DARK,
+    onPrimary: '#111418',
+    accent: '#9BE05C',
+    onAccent: '#16210E',
+    open: MAIN_DARK,
+    openSoft: MAIN_SOFT_DARK,
     upcoming: '#B3B8C0',
     upcomingSoft: '#2A2C31',
     closed: '#9399A2',

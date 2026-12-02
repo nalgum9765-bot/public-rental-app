@@ -96,7 +96,7 @@ export default function HomeScreen() {
             onPress={() => router.navigate(toList('', true))}
             accessibilityRole="search"
             style={[styles.search, { backgroundColor: t.card }]}>
-            <Ionicons name="search" size={17} color={t.primary} />
+            <Ionicons name="search" size={17} color={t.textSecondary} />
             <Text style={[Type.body, { color: t.textTertiary }]}>단지명, 지역, 청년·신혼부부로 검색</Text>
           </Pressable>
 

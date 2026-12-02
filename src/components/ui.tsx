@@ -90,7 +90,7 @@ export function Segmented<T extends string>({
 export function StatusBadge({ status }: { status: NoticeStatus }) {
   const t = useTheme();
   const [bg, fg] = {
-    open: [t.brandSoft, t.primary],
+    open: [t.accent, t.onAccent],
     upcoming: [t.upcomingSoft, t.upcoming],
     closed: [t.closedSoft, t.closed],
   }[status];

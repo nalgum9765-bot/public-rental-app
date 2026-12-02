@@ -19,7 +19,7 @@ export function NoticeTile({ notice }: { notice: Notice }) {
   const badge = urgent
     ? { bg: t.danger, fg: '#FFFFFF' }
     : status === 'open'
-      ? { bg: t.brand, fg: t.onBrand }
+      ? { bg: t.accent, fg: t.onAccent }
       : { bg: t.card, fg: t.text };
   const district = notice.address.split(' ').slice(0, 2).join(' ');
 
