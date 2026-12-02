@@ -49,8 +49,8 @@ export function Chip({
       {icon ? <Ionicons name={icon} size={15} color={selected ? t.background : t.textSecondary} /> : null}
       <Text style={[Type.captionStrong, { color: selected ? t.background : t.textSecondary }]}>{label}</Text>
       {count ? (
-        <View style={[styles.chipCount, { backgroundColor: t.primary }]}>
-          <Text style={[Type.tiny, { color: t.onPrimary }]}>{count}</Text>
+        <View style={[styles.chipCount, { backgroundColor: t.brand }]}>
+          <Text style={[Type.tiny, { color: t.onBrand }]}>{count}</Text>
         </View>
       ) : null}
     </Pressable>
@@ -90,7 +90,7 @@ export function Segmented<T extends string>({
 export function StatusBadge({ status }: { status: NoticeStatus }) {
   const t = useTheme();
   const [bg, fg] = {
-    open: [t.openSoft, t.open],
+    open: [t.brand, t.onBrand],
     upcoming: [t.upcomingSoft, t.upcoming],
     closed: [t.closedSoft, t.closed],
   }[status];

@@ -31,7 +31,7 @@ function fitRegion(notices: Notice[]) {
 
 export function NoticeMap({ notices, fit }: { notices: Notice[]; fit?: boolean }) {
   const t = useTheme();
-  const pinColor = { open: t.open, upcoming: t.upcoming, closed: t.closed };
+  const pinColor = { open: t.brand, upcoming: t.textSecondary, closed: t.closed };
 
   return (
     <MapView

@@ -72,7 +72,7 @@ python3 scripts/make-icons.py   # 앱 아이콘·스플래시 이미지 다시 �
 
 - 글꼴: [Pretendard](https://github.com/orioncactus/pretendard) (SIL Open Font License 1.1) — `assets/fonts/`
 - 색·글자 크기·간격은 `src/constants/theme.ts` 한 곳에서 관리합니다 (라이트/다크 모드).
-- 색 체계는 캐릭터에 맞춘 따뜻한 팔레트: 먹색(글자) · 노랑 `brand`(큰 버튼·브랜드) · 파랑 `primary`(링크·선택·숫자 강조) · 크림빛 회색(배경). 글자색은 흰 바탕 대비 4.5:1 이상.
+- 색은 캐릭터에서 가져온 세 가지만: 먹색(글자·강조) · 노랑(큰 버튼·'접수중') · 크림빛 회색(배경·칩·'접수예정'). 빨강은 마감 임박·경고·하트에만.
 - **글자 크기 상한**: 지금 크기(본문 14, 설명 12, 제목 15~22)보다 키우지 않아요. 강조는 굵기·색으로.
 - 공통 부품(칩, 버튼, 카드 등)은 `src/components/ui.tsx`
 

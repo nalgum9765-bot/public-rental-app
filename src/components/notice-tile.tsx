@@ -5,7 +5,6 @@ import { BuildingArt } from '@/components/building-art';
 import { pressScale } from '@/components/ui';
 import { Font, Radius, Type } from '@/constants/theme';
 import { displayTitle, type Notice } from '@/data/notices';
-import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { dDayLabel, formatDate, getStatus } from '@/lib/date';
 
@@ -14,11 +13,14 @@ const short = (d: string) => formatDate(d).replace(/\(.\)/, '');
 /** 홈의 2열 공고 카드: 건물 일러스트 위에 유형·D-day, 아래 제목·지역·세대 */
 export function NoticeTile({ notice }: { notice: Notice }) {
   const t = useTheme();
-  const dark = useColorScheme() === 'dark';
   const status = getStatus(notice.applyStart, notice.applyEnd);
   const label = dDayLabel(notice.applyStart, notice.applyEnd);
   const urgent = status === 'open' && (label === '오늘 마감' || label === '마감 D-1');
-  const badgeBg = urgent ? t.danger : status === 'open' ? t.primary : t.upcoming;
+  const badge = urgent
+    ? { bg: t.danger, fg: '#FFFFFF' }
+    : status === 'open'
+      ? { bg: t.brand, fg: t.onBrand }
+      : { bg: t.card, fg: t.text };
   const district = notice.address.split(' ').slice(0, 2).join(' ');
 
   return (
@@ -32,8 +34,8 @@ export function NoticeTile({ notice }: { notice: Notice }) {
         <View style={styles.typeTag}>
           <Text style={[Type.tiny, { color: '#fff' }]}>{notice.type}</Text>
         </View>
-        <View style={[styles.dday, { backgroundColor: badgeBg }]}>
-          <Text style={[Type.tiny, { color: dark ? '#0D1726' : '#fff' }]}>{label}</Text>
+        <View style={[styles.dday, { backgroundColor: badge.bg }]}>
+          <Text style={[Type.tiny, { color: badge.fg }]}>{label}</Text>
         </View>
       </View>
       <Text style={[styles.title, { color: t.text }]} numberOfLines={2} lineBreakStrategyIOS="hangul-word">
@@ -66,7 +68,7 @@ const styles = StyleSheet.create({
     height: 20,
     borderRadius: 10,
     justifyContent: 'center',
-    backgroundColor: 'rgba(25,31,40,0.55)',
+    backgroundColor: 'rgba(31,30,28,0.55)',
   },
   dday: {
     position: 'absolute',

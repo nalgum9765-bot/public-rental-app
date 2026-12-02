@@ -4,16 +4,8 @@ import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-na
 import type { HousingType } from '@/data/notices';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
-/** 유형별 색 (하늘·포인트). 사진이 없어도 유형을 한눈에 구분 */
-const TINT: Record<HousingType, { sky: string; accent: string }> = {
-  국민임대: { sky: '#DCEBFF', accent: '#3B7BE0' },
-  행복주택: { sky: '#DDF3E8', accent: '#1E9E68' },
-  영구임대: { sky: '#E9E4FB', accent: '#7458D8' },
-  통합공공임대: { sky: '#DAF0F3', accent: '#178C9E' },
-  매입임대: { sky: '#FCEBD6', accent: '#D27A12' },
-  전세임대: { sky: '#FBE3EC', accent: '#C9467A' },
-  장기전세: { sky: '#ECE7DE', accent: '#5E5850' },
-};
+/** 모든 유형이 같은 색: 크림 하늘 + 먹색 포인트 (캐릭터와 같은 조합). 유형은 카드의 태그로 구분 */
+const TINT = { sky: '#FFF1CC', accent: '#4A4640' };
 
 function seeded(seed: string) {
   let s = [...seed].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 2147483647, 11) || 1;
@@ -32,7 +24,7 @@ type Block = { x: number; w: number; h: number; low: boolean };
  */
 export function BuildingArt({ seed, type }: { seed: string; type: HousingType }) {
   const dark = useColorScheme() === 'dark';
-  const { sky, accent } = TINT[type];
+  const { sky, accent } = TINT;
   const low = type === '매입임대' || type === '전세임대';
 
   const { far, near, trees } = useMemo(() => {
@@ -110,8 +102,8 @@ export function BuildingArt({ seed, type }: { seed: string; type: HousingType })
       <Rect x="0" y={GROUND} width={W} height={H - GROUND} fill={ground} />
       {trees.map((tr, i) => (
         <G key={i}>
-          <Rect x={tr.x - 0.8} y={GROUND - 4} width={1.6} height={5} fill={dark ? '#4A5A4A' : '#8AA88C'} />
-          <Circle cx={tr.x} cy={GROUND - 4 - tr.r} r={tr.r} fill={dark ? '#3E6B52' : '#7CC49A'} />
+          <Rect x={tr.x - 0.8} y={GROUND - 4} width={1.6} height={5} fill={dark ? '#4A463E' : '#B8AE9C'} />
+          <Circle cx={tr.x} cy={GROUND - 4 - tr.r} r={tr.r} fill={dark ? '#4A463E' : '#D9D0BF'} />
         </G>
       ))}
     </Svg>

@@ -340,7 +340,7 @@ function Toggle({
       <Switch
         value={value}
         onValueChange={onChange}
-        trackColor={{ true: t.primary, false: t.border }}
+        trackColor={{ true: t.brand, false: t.border }}
         thumbColor="#FFFFFF"
       />
     </View>

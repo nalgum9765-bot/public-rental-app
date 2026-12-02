@@ -2,42 +2,45 @@ import { Platform, type TextStyle } from 'react-native';
 
 /** 글자색은 흰/옅은 회색 배경에서 대비 4.5:1 이상 (WCAG AA) — 바꿀 때 대비를 다시 확인하세요 */
 /**
- * 색 체계 — 앱 캐릭터 '집'에 맞춘 따뜻한 팔레트.
- * · ink(먹색): 캐릭터 테두리·지붕 → 글자와 강한 강조
- * · brand(노랑): 캐릭터의 반짝이·우산 → 큰 버튼과 브랜드 포인트 (글자는 ink)
- * · primary(파랑): 빗방울 → 링크·선택·숫자 강조처럼 '글자'로 쓰는 강조색 (흰 바탕 대비 4.5:1 이상)
- * · 배경·회색은 캐릭터 몸통 같은 크림빛이 살짝 도는 따뜻한 회색
+ * 색 체계 — 앱 캐릭터 '집'에서 가져온 세 가지만 써요.
+ * · 먹색(ink): 캐릭터 테두리·지붕 → 글자, 강조(굵게), 선택
+ * · 노랑(brand): 캐릭터의 반짝이 → 큰 버튼, '접수중', 브랜드 포인트 (위 글자는 먹색)
+ * · 크림빛 회색: 캐릭터 몸통 → 배경, 칩, 구분선, '접수예정·마감'
+ * 예외로 빨강은 '마감 임박'과 경고·하트에만 써요.
+ * (primary·open·upcoming 같은 이름은 화면 코드 호환용으로 남기고 위 세 가지 값으로 맞췄어요)
  */
+const INK = '#1F1E1C';
+const YELLOW = '#FFC93C';
 export const Colors = {
   light: {
-    text: '#1F1E1C',
+    text: INK,
     textSecondary: '#4D4A45',
     textTertiary: '#6B665E',
     background: '#FFFFFF',
     card: '#FFFFFF',
-    subtle: '#FAF8F4', // 아주 옅은 박스
-    fill: '#F3F0EA', // 입력창·칩·회색 버튼
-    divider: '#F3F0EA', // 구역을 나누는 굵은 띠
-    pressed: '#F3F0EA', // 행을 눌렀을 때
+    subtle: '#FAF8F4',
+    fill: '#F3F0EA',
+    divider: '#F3F0EA',
+    pressed: '#F3F0EA',
     border: '#E8E3DA',
-    brand: '#FFC93C', // 노랑: 큰 버튼·브랜드 포인트
+    brand: YELLOW,
     brandPressed: '#F5B914',
     brandSoft: '#FFF4D4',
-    onBrand: '#1F1E1C',
-    primary: '#2563D9', // 파랑: 글자 강조·링크·선택
-    primaryPressed: '#1D50B5',
-    primarySoft: '#EAF1FF',
+    onBrand: INK,
+    primary: INK, // 강조 글자는 먹색(굵게)
+    primaryPressed: '#000000',
+    primarySoft: '#FFF4D4', // 선택·강조 배경은 연노랑
     onPrimary: '#FFFFFF',
-    open: '#0F7A4A',
-    openSoft: '#E3F5EB',
-    upcoming: '#A55800',
-    upcomingSoft: '#FFF1DC',
-    closed: '#6B665E',
+    open: INK,
+    openSoft: '#FFF4D4',
+    upcoming: '#4D4A45',
+    upcomingSoft: '#F3F0EA',
+    closed: '#8C877E',
     closedSoft: '#F3F0EA',
-    danger: '#D33B3B', // 캐릭터 하트보다 진한 코랄레드
+    danger: '#D33B3B',
     dangerSoft: '#FDECEA',
     tabBar: '#FFFFFF',
-    band: '#FFF6DE', // 홈 상단 크림색 띠
+    band: '#FFF6DE',
   },
   dark: {
     text: '#F3F0EA',
@@ -50,19 +53,19 @@ export const Colors = {
     divider: '#100F0E',
     pressed: '#25231F',
     border: '#2D2A26',
-    brand: '#FFC93C',
+    brand: YELLOW,
     brandPressed: '#F5B914',
     brandSoft: '#3A3018',
-    onBrand: '#1F1E1C',
-    primary: '#6FA6FF',
-    primaryPressed: '#5794FA',
-    primarySoft: '#1C2A44',
-    onPrimary: '#0E1726',
-    open: '#3CCB8A',
-    openSoft: '#14342A',
-    upcoming: '#FFAE4A',
-    upcomingSoft: '#3A2A14',
-    closed: '#9D978C',
+    onBrand: INK,
+    primary: '#F3F0EA',
+    primaryPressed: '#FFFFFF',
+    primarySoft: '#3A3018',
+    onPrimary: '#191816',
+    open: '#F3F0EA',
+    openSoft: '#3A3018',
+    upcoming: '#BDB7AD',
+    upcomingSoft: '#2D2A26',
+    closed: '#8C877E',
     closedSoft: '#26241F',
     danger: '#FF6B6B',
     dangerSoft: '#3D1E1E',

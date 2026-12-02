@@ -76,7 +76,7 @@ export default function AlertsScreen() {
             value={settings.enabled}
             disabled={!loaded || !notificationsSupported}
             onValueChange={setEnabled}
-            trackColor={{ true: t.primary, false: t.border }}
+            trackColor={{ true: t.brand, false: t.border }}
             thumbColor="#FFFFFF"
           />
         }

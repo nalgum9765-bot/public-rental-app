@@ -29,7 +29,7 @@ export function ListingRow({
   const t = useTheme();
   const { complex, unit, pin } = listing;
   const status = getStatus(notice.applyStart, notice.applyEnd);
-  const statusColor = status === 'open' ? t.danger : status === 'upcoming' ? t.upcoming : t.textTertiary;
+  const statusColor = status === 'open' ? t.text : t.textTertiary;
 
   return (
     <Pressable
