@@ -113,7 +113,7 @@ export default function CompareScreen() {
   const keys = (items ?? '').split(',').filter(Boolean);
   const listings = notice ? findListings(notice.complexes ?? [], keys) : [];
 
-  if (!notice || listings.length === 0) return <EmptyState emoji="⚖️" title="비교할 매물을 골라주세요" />;
+  if (!notice || listings.length === 0) return <EmptyState mascot="binoculars" title="비교할 매물을 골라주세요" />;
 
   const remove = (key: string) => {
     const next = keys.filter((k) => k !== key);

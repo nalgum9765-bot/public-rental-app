@@ -56,7 +56,7 @@ export default function NoticeDetailScreen() {
   if (!notice && loading) return <ActivityIndicator style={{ marginTop: 64 }} color={t.primary} />;
   if (!notice)
     return (
-      <EmptyState emoji="🫥" title="공고를 찾을 수 없어요" description="마감되어 목록에서 내려간 공고일 수 있어요" />
+      <EmptyState mascot="question" title="공고를 찾을 수 없어요" description="마감되어 목록에서 내려간 공고일 수 있어요" />
     );
 
   const status = getStatus(notice.applyStart, notice.applyEnd);

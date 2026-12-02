@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FilterSheet } from '@/components/filter-sheet';
+import { Mascot } from '@/components/mascot';
 import { NoticeTile } from '@/components/notice-tile';
 import { pressScale, Skeleton } from '@/components/ui';
 import { Font, Radius, Spacing, Type } from '@/constants/theme';
@@ -59,9 +60,7 @@ export default function HomeScreen() {
         <View style={[styles.band, { backgroundColor: t.band, paddingTop: insets.top }]}>
           <View style={styles.topBar}>
             <View style={styles.brand}>
-              <View style={[styles.logo, { backgroundColor: t.primary }]}>
-                <Ionicons name="home" size={12} color={t.onPrimary} />
-              </View>
+              <Mascot pose="wave" width={40} />
               <Text style={[Type.subheading, { color: t.text, fontFamily: Font.bold }]}>임대주택 알리미</Text>
             </View>
             <Pressable
@@ -306,7 +305,6 @@ const styles = StyleSheet.create({
   },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 48 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  logo: { width: 22, height: 22, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
   iconBtn: { width: 40, height: 40, alignItems: 'flex-end', justifyContent: 'center' },
   region: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', marginTop: Spacing.xs },
   regionBtn: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },

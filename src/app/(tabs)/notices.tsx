@@ -145,7 +145,7 @@ export default function NoticesTab() {
               ))}
             </View>
           ) : (
-            <EmptyState emoji="🧐" title="조건에 맞는 공고가 없어요" description="지역이나 필터를 바꿔보세요" />
+            <EmptyState mascot="search" title="조건에 맞는 공고가 없어요" description="지역이나 필터를 바꿔보세요" />
           )
         }
         keyboardShouldPersistTaps="handled"

@@ -13,6 +13,7 @@ import {
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { Mascot } from '@/components/mascot';
 import { NoticeCard } from '@/components/notice-card';
 import { Divider, PrimaryButton, Segmented, SectionTitle } from '@/components/ui';
 import { Font, Radius, Spacing, Type } from '@/constants/theme';
@@ -186,7 +187,7 @@ function CheckForm({ initial }: { initial: Profile | null }) {
         <View onLayout={(e) => (resultsY.current = e.nativeEvent.layout.y)}>
           <Divider />
           <View style={styles.resultHead}>
-            <Text style={styles.resultEmoji}>{okCount ? '🎉' : '🤔'}</Text>
+            <Mascot pose={okCount ? 'starry' : 'question'} width={120} style={{ marginLeft: -8 }} />
             <Text style={[Type.title, { color: t.text }]}>
               {okCount ? (
                 <>

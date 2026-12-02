@@ -47,7 +47,7 @@ export default function GlossaryScreen() {
           {item.more ? <Text style={[Type.caption, { color: t.textSecondary }]}>{item.more}</Text> : null}
         </View>
       )}
-      ListEmptyComponent={<EmptyState emoji="🔍" title="찾는 용어가 없어요" />}
+      ListEmptyComponent={<EmptyState mascot="question" title="찾는 용어가 없어요" />}
     />
   );
 }

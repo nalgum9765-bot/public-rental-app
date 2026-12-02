@@ -75,6 +75,13 @@ python3 scripts/make-icons.py   # 앱 아이콘·스플래시 이미지 다시 �
 - **글자 크기 상한**: 지금 크기(본문 14, 설명 12, 제목 15~22)보다 키우지 않아요. 강조는 굵기·색으로.
 - 공통 부품(칩, 버튼, 카드 등)은 `src/components/ui.tsx`
 
+## 캐릭터
+
+- 앱 캐릭터 '집'의 원본 시트: `design/mascot-sheet.png` (사용자 제공)
+- 포즈별로 잘라 배경을 투명하게 만든 그림: `assets/images/mascot/*.png` → `src/components/mascot.tsx`의 `<Mascot pose="wave" />`
+- 쓰는 곳: 앱 아이콘·스플래시·파비콘(wave), 첫 실행 소개(wave·shield·calendar), 홈 로고, 빈 화면(EmptyState `mascot`), 자격진단 결과(starry/question), 서류 체크(checklist)
+- 지금 원본 해상도(포즈당 약 300px)를 키워서 아이콘을 만들었어요. 1024px 이상 원본이 있으면 아이콘이 더 선명해져요.
+
 ## 폴더 구조
 
 ```

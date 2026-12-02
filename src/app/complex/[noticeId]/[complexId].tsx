@@ -46,7 +46,7 @@ export default function ComplexScreen() {
 
   const notice = getById(noticeId) ?? saved.find((n) => n.id === noticeId);
   const complex = notice?.complexes?.find((c) => c.id === complexId);
-  if (!notice || !complex) return <EmptyState emoji="🫥" title="단지 정보를 찾을 수 없어요" />;
+  if (!notice || !complex) return <EmptyState mascot="question" title="단지 정보를 찾을 수 없어요" />;
 
   const unitIdx = picked ?? Math.max(0, complex.units.findIndex((u) => u.type === unitParam));
   const unit = complex.units[Math.min(unitIdx, complex.units.length - 1)];

@@ -67,7 +67,7 @@ export default function ApplicationsScreen() {
         )}
         ListEmptyComponent={
           <EmptyState
-            emoji="📝"
+            mascot="checklist"
             title="아직 신청 기록이 없어요"
             description={'공고 상세에서 [신청 기록]을 누르면\n진행 상황과 메모를 여기 모아볼 수 있어요'}
           />

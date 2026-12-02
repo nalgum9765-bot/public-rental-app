@@ -17,7 +17,7 @@ export default function ListingMapScreen() {
   const { getById } = useNotices();
   const notice = getById(id);
   const complexes = notice?.complexes ?? [];
-  if (!notice || !complexes.length) return <EmptyState emoji="🗺️" title="지도에 표시할 매물이 없어요" />;
+  if (!notice || !complexes.length) return <EmptyState mascot="binoculars" title="지도에 표시할 매물이 없어요" />;
 
   return (
     <View style={{ flex: 1, backgroundColor: t.background }}>

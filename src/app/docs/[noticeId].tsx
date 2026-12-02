@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Mascot } from '@/components/mascot';
 import { DocsSection } from '@/components/notice/docs-section';
 import { EmptyState } from '@/components/ui';
 import { Spacing, Type } from '@/constants/theme';
@@ -18,7 +19,7 @@ export default function DocsScreen() {
   const { getById } = useNotices();
   const { saved } = useFavorites();
   const notice = getById(noticeId) ?? saved.find((n) => n.id === noticeId);
-  if (!notice) return <EmptyState emoji="🫥" title="공고를 찾을 수 없어요" />;
+  if (!notice) return <EmptyState mascot="question" title="공고를 찾을 수 없어요" />;
 
   return (
     <ScrollView
@@ -28,6 +29,7 @@ export default function DocsScreen() {
         notice={notice}
         header={
           <View style={styles.head}>
+            <Mascot pose="checklist" width={110} style={{ alignSelf: 'center', marginBottom: Spacing.sm }} />
             <Text style={[Type.captionStrong, { color: t.textSecondary }]} numberOfLines={1}>
               {displayTitle(notice)}
             </Text>

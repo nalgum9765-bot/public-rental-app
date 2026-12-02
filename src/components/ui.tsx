@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewProps, type
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Radius, Spacing, Type } from '@/constants/theme';
+import { Mascot, type MascotPose } from '@/components/mascot';
 import { useTheme } from '@/hooks/use-theme';
 import { STATUS_LABEL, type NoticeStatus } from '@/lib/date';
 
@@ -236,10 +237,13 @@ export function BottomCTA({ children }: { children: ReactNode }) {
 
 export function EmptyState({
   emoji = '📭',
+  mascot,
   title,
   description,
 }: {
   emoji?: string;
+  /** 캐릭터 포즈 (있으면 이모지 대신) */
+  mascot?: MascotPose;
   title: string;
   description?: string;
   icon?: IconName;
@@ -247,7 +251,7 @@ export function EmptyState({
   const t = useTheme();
   return (
     <View style={styles.empty}>
-      <Text style={styles.emoji}>{emoji}</Text>
+      {mascot ? <Mascot pose={mascot} width={150} /> : <Text style={styles.emoji}>{emoji}</Text>}
       <Text style={[Type.subheading, { color: t.text }]}>{title}</Text>
       {description ? (
         <Text style={[Type.body, { color: t.textTertiary, textAlign: 'center' }]}>{description}</Text>
