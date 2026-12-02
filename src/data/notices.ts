@@ -5,6 +5,7 @@
  * 날짜는 앱 실행일 기준 상대값으로 만들어 항상 '접수중/예정/마감'이 섞여 보이도록 했습니다.
  * 실제 API 설정(.env)이 없거나 호출에 실패하면 src/data/api.ts 가 이 데이터를 사용합니다.
  */
+import { sampleComplexes, type Complex } from '@/data/complexes';
 import { daysFromToday } from '@/lib/date';
 
 export const HOUSING_TYPES = [
@@ -44,39 +45,9 @@ export type Notice = {
   summary?: string;
   /** API 원본의 유형명 (예: '행복주택(신혼희망)') */
   rawType?: string;
-  /** 주택형별 공급 내역 (상세 공고문 정보) */
-  unitTypes?: UnitType[];
+  /** 이번 공고의 단지·매입주택 (상세 공고문 정보) */
+  complexes?: Complex[];
 };
-
-export type UnitType = {
-  name: string; // 주택형 (예: 26㎡)
-  area: number; // 전용면적 ㎡
-  units: number; // 공급 세대수
-  deposit: number; // 임대보증금 (만원)
-  rent: number; // 월 임대료 (만원)
-};
-
-/** 샘플용: 면적·금액 범위를 2~3개 주택형으로 나눠 표를 만들어 줌 (실제 값 아님) */
-function withUnitTypes(n: Notice): Notice {
-  const m = n.areas?.match(/(\d+)~(\d+)/);
-  if (!m || !n.deposit || !n.rent || !n.units) return n;
-  const [lo, hi] = [Number(m[1]), Number(m[2])];
-  const steps = hi - lo >= 20 ? [0, 0.5, 1] : [0, 1];
-  const share = [0.45, 0.35, 0.2].slice(0, steps.length);
-  const total = share.reduce((a, b) => a + b, 0);
-  const lerp = (r: [number, number], k: number, unit: number) => Math.round((r[0] + (r[1] - r[0]) * k) / unit) * unit;
-  const rows = steps.map((k, i) => {
-    const area = Math.round(lo + (hi - lo) * k);
-    return {
-      name: `${area}㎡`,
-      area: Math.round((lo + (hi - lo) * k + 0.43) * 100) / 100,
-      units: Math.max(1, Math.round((n.units! * share[i]) / total)),
-      deposit: lerp(n.deposit!, k, 10),
-      rent: n.rent![1] === 0 ? 0 : lerp(n.rent!, k, 1),
-    };
-  });
-  return { ...n, unitTypes: rows };
-}
 
 const LH_URL = 'https://apply.lh.or.kr';
 const SH_URL = 'https://www.i-sh.co.kr';
@@ -337,7 +308,12 @@ const RAW_SAMPLES: Notice[] = [
   },
 ];
 
-export const SAMPLE_NOTICES: Notice[] = RAW_SAMPLES.map(withUnitTypes);
+export const SAMPLE_NOTICES: Notice[] = RAW_SAMPLES.map((n) => {
+  const complexes = sampleComplexes(n);
+  // 모집 호수는 매물들의 공급 세대 합과 맞춤
+  const supply = complexes.reduce((a, c) => a + c.units.reduce((b, u) => b + u.supplyUnits, 0), 0);
+  return { ...n, complexes, units: supply || n.units };
+});
 
 /** 화면 표시용 제목 (샘플 표시는 제목 대신 '샘플' 태그로 보여줌) */
 export function displayTitle(n: Notice): string {

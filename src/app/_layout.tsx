@@ -77,6 +77,8 @@ export default function RootLayout() {
                     <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
                     <Stack.Screen name="notice/[id]" options={{ title: '' }} />
                     <Stack.Screen name="alerts" options={{ title: '새 공고 알림' }} />
+                    <Stack.Screen name="complex/[noticeId]/[complexId]" options={{ title: '단지 정보' }} />
+                    <Stack.Screen name="listing-map/[id]" options={{ title: '매물 지도' }} />
                   </Stack>
                 </RegionProvider>
               </ProfileProvider>
