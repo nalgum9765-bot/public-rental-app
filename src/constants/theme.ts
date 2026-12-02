@@ -26,6 +26,7 @@ export const Colors = {
     danger: '#D12836',
     dangerSoft: '#FEECEE',
     tabBar: '#FFFFFF',
+    band: '#EAF2FF', // 홈 상단 색 띠
   },
   dark: {
     text: '#F2F4F6',
@@ -51,6 +52,7 @@ export const Colors = {
     danger: '#FF6370',
     dangerSoft: '#3A1D21',
     tabBar: '#17171C',
+    band: '#17243B',
   },
 } as const;
 
