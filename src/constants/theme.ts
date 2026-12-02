@@ -2,83 +2,79 @@ import { Platform, type TextStyle } from 'react-native';
 
 /** 글자색은 흰/옅은 회색 배경에서 대비 4.5:1 이상 (WCAG AA) — 바꿀 때 대비를 다시 확인하세요 */
 /**
- * 색 체계 — 차콜 + 메인색(딥틸) + 연두 포인트. 메인색은 아래 MAIN 네 줄만 바꾸면 전체가 바뀌어요.
- * · 차콜: 글자, 아이콘, 회색 배경(같은 계열의 옅은 톤)
- * · 메인색(MAIN): 큰 버튼(흰 글자), 강조 글자·숫자, 지역 버튼, 스위치
- * · 연두(LIME): 작은 포인트에만 — '접수중' 배지, 지도 핀. 넓은 면에는 쓰지 않아요
- * 예외로 빨강은 '마감 임박'과 경고·하트에만 써요.
- * (primary·brand·open 같은 이름은 화면 코드 호환용)
+ * 색 체계 — 블랙 · 화이트 · 회색이 기본, 캐릭터 색은 살짝만.
+ * · 블랙: 글자, 큰 버튼(흰 글자), '접수중' 배지, 선택
+ * · 회색: 보조 글자, 칩, 입력창, 구분선, '접수예정·마감'
+ * · 캐릭터 색: 크림(몸통) → 홈 띠·그림 바탕, 코랄(하트) → 마감 임박·하트·경고
+ * (primary·brand·accent 같은 이름은 화면 코드 호환용)
  */
-const CHARCOAL = '#1F2125';
-const MAIN = '#12706B'; // 딥틸
-const MAIN_DARK = '#5FC9BE';
-const MAIN_SOFT = '#E6F3F2';
-const MAIN_SOFT_DARK = '#173230';
-const LIME = '#8BD450';
+const BLACK = '#161616';
+const CREAM = '#FBF6EC'; // 캐릭터 몸통
+const CORAL = '#C8433A'; // 캐릭터 하트 (글자로 써도 흰 바탕 대비 4.5 이상)
 export const Colors = {
   light: {
-    text: CHARCOAL,
-    textSecondary: '#4A4E55',
-    textTertiary: '#666B73',
+    text: BLACK,
+    textSecondary: '#4D4D4D',
+    textTertiary: '#6B6B6B',
     background: '#FFFFFF',
     card: '#FFFFFF',
-    subtle: '#F8F9FA',
-    fill: '#F1F3F5',
-    divider: '#F1F3F5',
-    pressed: '#F1F3F5',
-    border: '#E3E6EA',
-    brand: MAIN, // 큰 버튼 (흰 글자)
-    brandPressed: MAIN,
-    brandSoft: MAIN_SOFT,
+    subtle: '#F8F8F7',
+    fill: '#F2F2F1',
+    divider: '#F2F2F1',
+    pressed: '#F2F2F1',
+    border: '#E5E5E3',
+    brand: BLACK, // 큰 버튼
+    brandPressed: '#333333',
+    brandSoft: CREAM,
     onBrand: '#FFFFFF',
-    primary: MAIN, // 강조 글자
-    primaryPressed: MAIN,
-    primarySoft: MAIN_SOFT,
+    primary: BLACK, // 강조 글자
+    primaryPressed: '#333333',
+    primarySoft: '#F2F2F1',
     onPrimary: '#FFFFFF',
-    accent: LIME, // 연두 포인트 (위 글자는 차콜)
-    onAccent: CHARCOAL,
-    open: MAIN,
-    openSoft: MAIN_SOFT,
-    upcoming: '#4A4E55',
-    upcomingSoft: '#F1F3F5',
-    closed: '#666B73',
-    closedSoft: '#F1F3F5',
-    danger: '#D33B3B',
-    dangerSoft: '#FDECEC',
+    accent: BLACK, // '접수중' 배지
+    onAccent: '#FFFFFF',
+    open: BLACK,
+    openSoft: '#F2F2F1',
+    upcoming: '#4D4D4D',
+    upcomingSoft: '#F2F2F1',
+    closed: '#6B6B6B',
+    closedSoft: '#F2F2F1',
+    danger: CORAL,
+    dangerSoft: '#FCEDEA',
     tabBar: '#FFFFFF',
-    band: '#F3F4F6',
+    band: CREAM, // 홈 상단 띠
   },
   dark: {
-    text: '#F1F3F5',
-    textSecondary: '#B3B8C0',
-    textTertiary: '#9399A2',
-    background: '#17181B',
-    card: '#17181B',
-    subtle: '#1F2024',
-    fill: '#2A2C31',
-    divider: '#0F1012',
-    pressed: '#232428',
-    border: '#2A2C31',
-    brand: MAIN_DARK,
-    brandPressed: MAIN_DARK,
-    brandSoft: MAIN_SOFT_DARK,
-    onBrand: '#111418',
-    primary: MAIN_DARK,
-    primaryPressed: MAIN_DARK,
-    primarySoft: MAIN_SOFT_DARK,
-    onPrimary: '#111418',
-    accent: '#9BE05C',
-    onAccent: '#16210E',
-    open: MAIN_DARK,
-    openSoft: MAIN_SOFT_DARK,
-    upcoming: '#B3B8C0',
-    upcomingSoft: '#2A2C31',
-    closed: '#9399A2',
-    closedSoft: '#232428',
-    danger: '#FF6B6B',
-    dangerSoft: '#3D1E1E',
-    tabBar: '#17181B',
-    band: '#202125',
+    text: '#F2F2F2',
+    textSecondary: '#BDBDBD',
+    textTertiary: '#9A9A9A',
+    background: '#161616',
+    card: '#161616',
+    subtle: '#1E1E1E',
+    fill: '#2A2A2A',
+    divider: '#0E0E0E',
+    pressed: '#232323',
+    border: '#2A2A2A',
+    brand: '#F2F2F2',
+    brandPressed: '#D9D9D9',
+    brandSoft: '#26231E',
+    onBrand: '#161616',
+    primary: '#F2F2F2',
+    primaryPressed: '#D9D9D9',
+    primarySoft: '#2A2A2A',
+    onPrimary: '#161616',
+    accent: '#F2F2F2',
+    onAccent: '#161616',
+    open: '#F2F2F2',
+    openSoft: '#2A2A2A',
+    upcoming: '#BDBDBD',
+    upcomingSoft: '#2A2A2A',
+    closed: '#9A9A9A',
+    closedSoft: '#232323',
+    danger: '#FF8A7A',
+    dangerSoft: '#3A201C',
+    tabBar: '#161616',
+    band: '#24211C',
   },
 } as const;
 

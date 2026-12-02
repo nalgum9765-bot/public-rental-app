@@ -45,7 +45,7 @@ export function useToast() {
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 16, right: 16, alignItems: 'center' },
   toast: {
-    backgroundColor: 'rgba(31,33,37,0.94)',
+    backgroundColor: 'rgba(22,22,22,0.94)',
     paddingHorizontal: 20,
     paddingVertical: 14,
     borderRadius: 16,

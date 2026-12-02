@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
     height: 20,
     borderRadius: 10,
     justifyContent: 'center',
-    backgroundColor: 'rgba(31,33,37,0.55)',
+    backgroundColor: 'rgba(22,22,22,0.55)',
   },
   dday: {
     position: 'absolute',

@@ -4,8 +4,8 @@ import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-na
 import type { HousingType } from '@/data/notices';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
-/** 모든 유형이 같은 색: 옅은 회색 하늘 + 차콜 포인트 . 유형은 카드의 태그로 구분 */
-const TINT = { sky: '#ECEEF1', accent: '#3A3E45' };
+/** 모든 유형이 같은 색: 크림(캐릭터 몸통) 하늘 + 블랙 포인트. 유형은 카드의 태그로 구분 */
+const TINT = { sky: '#F6F0E4', accent: '#3A3A3A' };
 
 function seeded(seed: string) {
   let s = [...seed].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 2147483647, 11) || 1;
@@ -47,12 +47,12 @@ export function BuildingArt({ seed, type }: { seed: string; type: HousingType })
     return { far: farBlocks, near: nearBlocks, trees: treeList };
   }, [seed, low]);
 
-  const skyTop = dark ? '#1F2228' : sky;
-  const skyBottom = dark ? '#25282E' : '#FFFFFF';
-  const farFill = dark ? '#2E3138' : sky;
-  const facade = dark ? '#383C43' : '#FFFFFF';
-  const windowFill = dark ? '#555B65' : '#DCE1E8';
-  const ground = dark ? '#2A2D33' : '#ECEFF3';
+  const skyTop = dark ? '#201F1D' : sky;
+  const skyBottom = dark ? '#262523' : '#FFFFFF';
+  const farFill = dark ? '#2E2D2A' : sky;
+  const facade = dark ? '#383735' : '#FFFFFF';
+  const windowFill = dark ? '#575553' : '#E3E1DD';
+  const ground = dark ? '#2A2927' : '#EFEDE9';
 
   return (
     <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice">
@@ -102,8 +102,8 @@ export function BuildingArt({ seed, type }: { seed: string; type: HousingType })
       <Rect x="0" y={GROUND} width={W} height={H - GROUND} fill={ground} />
       {trees.map((tr, i) => (
         <G key={i}>
-          <Rect x={tr.x - 0.8} y={GROUND - 4} width={1.6} height={5} fill={dark ? '#454950' : '#9AA0A8'} />
-          <Circle cx={tr.x} cy={GROUND - 4 - tr.r} r={tr.r} fill={dark ? '#454950' : '#D3D8DE'} />
+          <Rect x={tr.x - 0.8} y={GROUND - 4} width={1.6} height={5} fill={dark ? '#454340' : '#A9A196'} />
+          <Circle cx={tr.x} cy={GROUND - 4 - tr.r} r={tr.r} fill={dark ? '#454340' : '#E2DACB'} />
         </G>
       ))}
     </Svg>
