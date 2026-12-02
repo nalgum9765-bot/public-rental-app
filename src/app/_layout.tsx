@@ -9,6 +9,7 @@ import { Colors, Font, FontFiles, Type } from '@/constants/theme';
 import { FavoritesProvider } from '@/context/favorites';
 import { MyProvider } from '@/context/my';
 import { NotificationRouter } from '@/components/notification-router';
+import { Onboarding } from '@/components/onboarding';
 import { NoticesProvider } from '@/context/notices';
 import { PermissionProvider } from '@/context/permission';
 import { ProfileProvider } from '@/context/profile';
@@ -68,6 +69,7 @@ export default function RootLayout() {
                 <RegionProvider>
                   <MyProvider>
                   <NotificationRouter />
+                  <Onboarding />
                   <Stack
                     screenOptions={{
                       headerShadowVisible: false,
@@ -78,6 +80,7 @@ export default function RootLayout() {
                     }}>
                     <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
                     <Stack.Screen name="notice/[id]" options={{ title: '' }} />
+                    <Stack.Screen name="check" options={{ title: '자격진단' }} />
                     <Stack.Screen name="alerts" options={{ title: '새 공고 알림' }} />
                     <Stack.Screen name="complex/[noticeId]/[complexId]" options={{ title: '단지 정보' }} />
                     <Stack.Screen name="listing-map/[id]" options={{ title: '매물 지도' }} />

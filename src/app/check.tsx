@@ -125,10 +125,9 @@ function CheckForm({ initial }: { initial: Profile | null }) {
     <ScrollView
       ref={scrollRef}
       style={{ backgroundColor: t.background }}
-      contentContainerStyle={{ paddingTop: insets.top + Spacing.md, paddingBottom: 32 }}
+      contentContainerStyle={{ paddingTop: Spacing.md, paddingBottom: 32 + insets.bottom }}
       keyboardShouldPersistTaps="handled">
       <View style={styles.intro}>
-        <Text style={[Type.display, { color: t.text }]}>자격진단</Text>
         <Text style={[Type.caption, { color: t.textTertiary }]}>입력한 정보는 이 기기에만 저장돼요</Text>
       </View>
 

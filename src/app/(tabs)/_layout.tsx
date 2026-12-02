@@ -55,11 +55,7 @@ export default function TabLayout() {
         })}
       />
       <Tabs.Screen name="map" options={{ title: '지도', tabBarIcon: icon('map-outline', 'map'), headerShown: false }} />
-      <Tabs.Screen
-        name="check"
-        options={{ title: '자격진단', tabBarIcon: icon('shield-checkmark-outline', 'shield-checkmark') }}
-      />
-      <Tabs.Screen name="favorites" options={{ title: '관심', tabBarIcon: icon('heart-outline', 'heart') }} />
+      <Tabs.Screen name="favorites" options={{ title: 'MY', tabBarIcon: icon('person-outline', 'person') }} />
     </Tabs>
   );
 }
