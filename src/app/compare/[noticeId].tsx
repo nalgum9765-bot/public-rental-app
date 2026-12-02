@@ -138,6 +138,10 @@ export default function CompareScreen() {
       stickyHeaderIndices={[0]}>
       {/* 맨 위: 매물 카드 (스크롤해도 붙어 있음) */}
       <View style={[styles.cards, { backgroundColor: t.background, borderBottomColor: t.border }]}>
+        <View style={styles.cardsLabel}>
+          <Text style={[Type.bodyStrong, { color: t.text }]}>{listings.length}개 비교</Text>
+          <Text style={[Type.tiny, { color: t.textTertiary }]}>이름을 누르면 상세</Text>
+        </View>
         {listings.map((l) => (
           <View key={listingKey(l)} style={styles.card}>
             <View style={[styles.art, { borderColor: t.border }]}>
@@ -160,10 +164,12 @@ export default function CompareScreen() {
               style={{ gap: 2 }}
               accessibilityRole="link"
               accessibilityLabel={`${l.complex.name} ${l.unit.type} 상세 정보`}>
-              <Text style={[Type.captionStrong, { color: t.text }]} numberOfLines={2}>
-                {l.complex.name}
-                <Text style={{ color: t.textTertiary }}> ›</Text>
-              </Text>
+              <View style={styles.nameRow}>
+                <Text style={[Type.captionStrong, { color: t.text, flexShrink: 1 }]} numberOfLines={2}>
+                  {l.complex.name}
+                </Text>
+                <Ionicons name="chevron-forward" size={12} color={t.textTertiary} />
+              </View>
               <Text style={[Type.tiny, { color: t.textSecondary }]}>
                 {l.unit.type} · 📍지도 {l.pin}
               </Text>
@@ -195,7 +201,9 @@ export default function CompareScreen() {
                   {listings.map((l, i) => {
                     const on = best.includes(i);
                     return (
-                      <View key={listingKey(l)} style={styles.cell}>
+                      <View
+                        key={listingKey(l)}
+                        style={[styles.cell, on && { backgroundColor: t.brandSoft, borderRadius: Radius.sm }]}>
                         <Text
                           style={[
                             on ? styles.bestText : Type.body,
@@ -215,7 +223,7 @@ export default function CompareScreen() {
       ))}
 
       <Text style={[Type.caption, styles.note, { color: t.textTertiary }]}>
-        파란 글씨는 그 항목에서 가장 유리한 값이에요 (넓을수록·쌀수록·모집인원이 많을수록·새 건물일수록
+        크림색 칸은 그 항목에서 가장 유리한 값이에요 (넓을수록·쌀수록·모집인원이 많을수록·새 건물일수록
         {place ? '·가까울수록' : ''}).{place ? ' 출퇴근 시간은 직선거리로 어림한 값이에요.' : ''}{'\n'}
         경쟁률과 세부 조건은 공고 원문에서 확인하세요.
         {isSampleNotice(notice) ? '\n이 매물들은 화면 확인용 샘플이에요.' : ''}
@@ -228,13 +236,15 @@ const styles = StyleSheet.create({
   cards: {
     flexDirection: 'row',
     gap: Spacing.sm,
-    paddingLeft: 76 + Spacing.page,
+    paddingLeft: Spacing.page,
     paddingRight: Spacing.page,
     paddingTop: Spacing.sm,
     paddingBottom: Spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   card: { flex: 1, gap: 4 },
+  cardsLabel: { width: 76 - Spacing.sm, justifyContent: 'flex-end', gap: 2, paddingBottom: 2 },
+  nameRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 1 },
   art: { aspectRatio: 1.3, borderRadius: Radius.sm, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
   remove: {
     position: 'absolute',

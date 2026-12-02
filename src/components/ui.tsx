@@ -146,7 +146,10 @@ export function ListRow({
   right,
   onPress,
   chevron = Boolean(onPress),
+  compact,
 }: {
+  /** 줄 높이를 줄인 목록 (MY 메뉴처럼 여러 줄이 이어질 때) */
+  compact?: boolean;
   icon?: IconName;
   iconColor?: string;
   iconBg?: string;
@@ -160,8 +163,8 @@ export function ListRow({
   const content = (
     <>
       {icon ? (
-        <View style={[styles.rowIcon, { backgroundColor: iconBg ?? t.fill }]}>
-          <Ionicons name={icon} size={20} color={iconColor ?? t.textSecondary} />
+        <View style={[styles.rowIcon, compact && styles.rowIconCompact, { backgroundColor: iconBg ?? t.fill }]}>
+          <Ionicons name={icon} size={compact ? 17 : 20} color={iconColor ?? t.textSecondary} />
         </View>
       ) : null}
       <View style={{ flex: 1, gap: 2 }}>
@@ -172,9 +175,10 @@ export function ListRow({
       {chevron ? <Ionicons name="chevron-forward" size={18} color={t.textTertiary} /> : null}
     </>
   );
-  if (!onPress) return <View style={styles.row}>{content}</View>;
+  const rowStyle = [styles.row, compact && styles.rowCompact];
+  if (!onPress) return <View style={rowStyle}>{content}</View>;
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.row, pressed && { backgroundColor: t.pressed }]}>
+    <Pressable onPress={onPress} style={({ pressed }) => [...rowStyle, pressed && { backgroundColor: t.pressed }]}>
       {content}
     </Pressable>
   );
@@ -321,6 +325,8 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   rowIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  rowCompact: { paddingVertical: 9, gap: Spacing.md },
+  rowIconCompact: { width: 34, height: 34, borderRadius: 17 },
   info: {
     flexDirection: 'row',
     justifyContent: 'space-between',

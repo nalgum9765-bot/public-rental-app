@@ -9,7 +9,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { STATUS_LABEL, getStatus } from '@/lib/date';
 
 /**
- * 공고 안의 매물 한 줄: 썸네일 / 보증금·월세 / 집 종류·평수·모집 / 상태·지도 번호·지역·준공 / 비교 선택.
+ * 공고 안의 매물 한 줄: 보증금·월세 / 주택형·집 종류·평수·모집 / 상태·지도 번호·지역·준공 / 비교 선택.
  * 줄을 누르면 단지 정보, [비교]를 누르면 비교 목록에 담김.
  */
 export function ListingRow({
@@ -43,14 +43,6 @@ export function ListingRow({
       accessibilityRole="button"
       accessibilityLabel={`${complex.name} ${unit.type} 단지 정보 보기`}>
       <View style={[styles.inner, { borderBottomColor: t.border }]}>
-        <View style={[styles.thumb, { backgroundColor: t.subtle, borderColor: t.border }]}>
-          <Ionicons
-            name={complex.kind === '아파트' ? 'business-outline' : 'home-outline'}
-            size={24}
-            color={t.textTertiary}
-          />
-          <Text style={[Type.tiny, { color: t.textSecondary }]}>{unit.type}</Text>
-        </View>
         <View style={styles.body}>
           <Text style={[styles.price, { color: t.text }]}>
             {unit.rent ? '보증금/월세 ' : '전세 '}
@@ -58,7 +50,8 @@ export function ListingRow({
             <Text style={[Type.caption, { color: t.textTertiary }]}> 만원</Text>
           </Text>
           <Text style={[Type.caption, { color: t.textSecondary }]} numberOfLines={1}>
-            {complex.kind} · 전용 {toPyeong(unit.exclusive)}평 · 모집 {unit.supplyUnits}호
+            <Text style={[Type.captionStrong, { color: t.text }]}>{unit.type}</Text> · {complex.kind} · 전용{' '}
+            {toPyeong(unit.exclusive)}평 · 모집 {unit.supplyUnits}호
             {minutes !== undefined ? <Text style={{ color: t.primary }}> · 🚇{minutes}분</Text> : null}
           </Text>
           <View style={styles.tags}>
@@ -104,15 +97,6 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingRight: Spacing.page,
     borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  thumb: {
-    width: 60,
-    height: 60,
-    borderRadius: Radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 2,
   },
   body: { flex: 1, gap: 3 },
   price: { fontFamily: Font.bold, fontSize: 15, lineHeight: 21, letterSpacing: -0.3 },

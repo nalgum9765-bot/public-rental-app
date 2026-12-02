@@ -77,25 +77,28 @@ export default function FavoritesScreen() {
           </Pressable>
 
           <ListRow
+            compact
             icon="notifications"
             title="새 공고 알림"
             description="관심 지역·유형에 새 공고가 뜨면 알려드려요"
             onPress={() => router.push('/alerts')}
           />
           <ListRow
+            compact
             icon="document-text"
             title="내 신청 기록"
             description={applications.length ? `${applications.length}건 · 진행 상황과 메모` : '신청한 공고의 진행 상황과 메모'}
             onPress={() => router.push('/applications')}
           />
           <ListRow
+            compact
             icon="train"
             title="출퇴근 기준 장소"
             description={place ? `${place.name} · ${place.area}` : '정하면 매물마다 걸리는 시간을 보여드려요'}
             onPress={() => router.push('/place')}
           />
-          <ListRow icon="calculator" title="보증금↔월세 계산기" onPress={() => router.push('/calc')} />
-          <ListRow icon="book" title="용어 풀이" onPress={() => router.push('/glossary')} />
+          <ListRow compact icon="calculator" title="보증금↔월세 계산기" onPress={() => router.push('/calc')} />
+          <ListRow compact icon="book" title="용어 풀이" onPress={() => router.push('/glossary')} />
 
           <View style={{ height: Spacing.md }} />
           <Divider />

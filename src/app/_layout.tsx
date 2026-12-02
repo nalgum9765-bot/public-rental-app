@@ -74,7 +74,7 @@ export default function RootLayout() {
                     screenOptions={{
                       headerShadowVisible: false,
                       headerStyle: { backgroundColor: c.background },
-                      headerTitleStyle: { ...Type.subheading },
+                      headerTitleStyle: { ...Type.heading },
                       headerBackButtonDisplayMode: 'minimal',
                       headerTintColor: c.text,
                     }}>

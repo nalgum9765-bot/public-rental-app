@@ -10,7 +10,7 @@ import { dDayLabel, formatDate, getStatus } from '@/lib/date';
 
 const short = (d: string) => formatDate(d).replace(/\(.\)/, '');
 
-/** 홈의 2열 공고 카드: 건물 일러스트 위에 유형·D-day, 아래 제목·지역·세대 */
+/** 홈의 2열 공고 카드: 작은 건물 그림(유형·D-day) 아래 제목 · 월세 범위·세대 · 지역·일정 */
 export function NoticeTile({ notice }: { notice: Notice }) {
   const t = useTheme();
   const status = getStatus(notice.applyStart, notice.applyEnd);
@@ -20,7 +20,7 @@ export function NoticeTile({ notice }: { notice: Notice }) {
     ? { bg: t.danger, fg: '#FFFFFF' }
     : status === 'open'
       ? { bg: t.accent, fg: t.onAccent }
-      : { bg: t.card, fg: t.text };
+      : { bg: t.fill, fg: t.textSecondary };
   const district = notice.address.split(' ').slice(0, 2).join(' ');
 
   return (
@@ -41,12 +41,17 @@ export function NoticeTile({ notice }: { notice: Notice }) {
       <Text style={[styles.title, { color: t.text }]} numberOfLines={2} lineBreakStrategyIOS="hangul-word">
         {displayTitle(notice)}
       </Text>
-      <Text style={[Type.caption, { color: t.textSecondary }]} numberOfLines={1}>
-        {district}
-      </Text>
+      {notice.rent ? (
+        <Text style={[Type.bodyStrong, { color: t.text }]} numberOfLines={1}>
+          월 {notice.rent[0]}~{notice.rent[1]}만
+          {notice.units ? (
+            <Text style={[Type.caption, { color: t.textSecondary }]}> · {notice.units.toLocaleString()}세대</Text>
+          ) : null}
+        </Text>
+      ) : null}
       <Text style={[Type.caption, { color: t.textTertiary }]} numberOfLines={1}>
-        {status === 'upcoming' ? `${short(notice.applyStart)} 시작` : `~${short(notice.applyEnd)} 마감`}
-        {notice.units ? ` · ${notice.units.toLocaleString()}세대` : ''}
+        {district} · {status === 'upcoming' ? `${short(notice.applyStart)} 시작` : `~${short(notice.applyEnd)} 마감`}
+        {!notice.rent && notice.units ? ` · ${notice.units.toLocaleString()}세대` : ''}
       </Text>
     </Pressable>
   );
@@ -55,7 +60,7 @@ export function NoticeTile({ notice }: { notice: Notice }) {
 const styles = StyleSheet.create({
   tile: { flexBasis: '47%', flexGrow: 1, minWidth: 0 },
   thumb: {
-    aspectRatio: 1.45,
+    aspectRatio: 2,
     borderRadius: Radius.md,
     overflow: 'hidden',
     borderWidth: StyleSheet.hairlineWidth,

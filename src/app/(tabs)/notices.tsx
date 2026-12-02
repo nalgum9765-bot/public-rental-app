@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
   hint: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginHorizontal: Spacing.lg,
+    marginHorizontal: Spacing.page,
     marginTop: Spacing.sm,
     padding: Spacing.md,
     borderRadius: Radius.md,

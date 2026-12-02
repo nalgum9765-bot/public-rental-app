@@ -107,14 +107,11 @@ export default function NoticeDetailScreen() {
         <View {...headerProps}>
           <View style={styles.head}>
             <View style={styles.headTop}>
-              <View style={[styles.regionBox, { borderColor: t.border }]}>
-                <Text style={[Type.tiny, { color: t.textSecondary }]}>
-                  {notice.address.split(' ').slice(0, 2).join(' ')}
-                </Text>
-              </View>
-              <Text style={[Type.captionStrong, { color: t.text }]}>{notice.rawType ?? notice.type}</Text>
+              <Text style={[Type.caption, { color: t.textSecondary, flexShrink: 1 }]} numberOfLines={1}>
+                <Text style={[Type.captionStrong, { color: t.text }]}>{notice.rawType ?? notice.type}</Text>
+                {`  ·  ${notice.address.split(' ').slice(0, 2).join(' ')}  ·  ${notice.provider}`}
+              </Text>
               {sample ? <Tag label="샘플" tone="neutral" /> : null}
-              <Text style={[Type.caption, styles.provider, { color: t.textTertiary }]}>{notice.provider}</Text>
             </View>
             <Text style={[Type.title, { color: t.text }]} lineBreakStrategyIOS="hangul-word">
               {displayTitle(notice)}
@@ -320,12 +317,16 @@ function ConditionSection({ notice }: { notice: Notice }) {
             ...eligibilitySummary(notice.type),
           ]}
         />
-        <View style={styles.terms}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.termsScroll}
+          contentContainerStyle={styles.terms}>
           <Text style={[Type.caption, { color: t.textTertiary }]}>용어 풀이</Text>
           {['도시근로자 월평균소득', '무주택세대구성원', '총자산', '우선공급'].map((term) => (
             <TermInfo key={term} term={term} chip />
           ))}
-        </View>
+        </ScrollView>
         <Pressable onPress={() => setShowIncome(!showIncome)} style={styles.more} accessibilityRole="button">
           <Text style={[Type.captionStrong, { color: t.textSecondary }]}>가구원수별 소득 기준표</Text>
           <Ionicons name={showIncome ? 'chevron-up' : 'chevron-down'} size={14} color={t.textSecondary} />
@@ -680,8 +681,6 @@ const styles = StyleSheet.create({
   pad: { paddingHorizontal: Spacing.page },
   head: { gap: 7, paddingHorizontal: Spacing.page, paddingTop: 0, paddingBottom: Spacing.md },
   headTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  regionBox: { borderWidth: 1, paddingHorizontal: 6, height: 22, justifyContent: 'center', borderRadius: 4 },
-  provider: { marginLeft: 'auto' },
   dates: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   compareToggle: {
     flexDirection: 'row',
@@ -692,7 +691,8 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
   },
   headBtns: { flexDirection: 'row', gap: 6, marginTop: 2 },
-  terms: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingTop: Spacing.md },
+  termsScroll: { marginHorizontal: -Spacing.page, marginTop: Spacing.md },
+  terms: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: Spacing.page },
   tipLink: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingTop: 4 },
   evBtns: { flexDirection: 'row', gap: 6, marginTop: 6 },
   evBtn: {
