@@ -17,9 +17,12 @@ export function ListingRow({
   listing,
   compared,
   onToggleCompare,
+  minutes,
 }: {
   notice: Notice;
   listing: Listing;
+  /** 출퇴근 기준 장소까지 예상 시간 (분) */
+  minutes?: number;
   compared?: boolean;
   onToggleCompare?: () => void;
 }) {
@@ -56,6 +59,7 @@ export function ListingRow({
           </Text>
           <Text style={[Type.caption, { color: t.textSecondary }]} numberOfLines={1}>
             {complex.kind} · 전용 {toPyeong(unit.exclusive)}평 · 모집 {unit.supplyUnits}호
+            {minutes !== undefined ? <Text style={{ color: t.primary }}> · 🚇{minutes}분</Text> : null}
           </Text>
           <View style={styles.tags}>
             <View style={[styles.tag, { backgroundColor: t.fill }]}>

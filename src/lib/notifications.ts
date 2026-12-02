@@ -73,3 +73,22 @@ export async function getPermissionState(): Promise<PermissionState> {
   if (p.granted) return 'granted';
   return p.canAskAgain ? 'undetermined' : 'denied';
 }
+
+/** 일정 당일 오전 9시 알림 (서류 제출·발표·계약 등). 이미 지난 시각이면 null */
+export async function scheduleEventReminder(
+  notice: Notice,
+  event: { key: string; label: string; date: string; remindText: string },
+): Promise<string | null> {
+  if (!notificationsSupported) return null;
+  const d = parseDate(event.date);
+  const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), REMIND_HOUR);
+  if (at.getTime() <= Date.now()) return null;
+  return Notifications.scheduleNotificationAsync({
+    content: {
+      title: `${event.label} 📅`,
+      body: `${notice.title.replace('[샘플] ', '')} · ${event.remindText}`,
+      data: { noticeId: notice.id },
+    },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: CHANNEL_ID },
+  });
+}

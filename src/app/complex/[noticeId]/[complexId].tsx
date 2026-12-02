@@ -11,9 +11,11 @@ import { ListingMap } from '@/components/listing-map';
 import { BottomCTA, Chip, Divider, EmptyState, PrimaryButton, Tag } from '@/components/ui';
 import { Radius, Spacing, Type } from '@/constants/theme';
 import { useFavorites } from '@/context/favorites';
+import { useMy } from '@/context/my';
 import { useNotices } from '@/context/notices';
 import { toPyeong, type Complex, type Unit } from '@/data/complexes';
 import { displayTitle, isSampleNotice } from '@/data/notices';
+import { distanceKm, estimateMinutes } from '@/data/places';
 import { useTheme } from '@/hooks/use-theme';
 import { getStatus } from '@/lib/date';
 
@@ -39,6 +41,7 @@ export default function ComplexScreen() {
   const { setScrollView, headerProps, sectionProps, onScroll, active, jump } = useAnchors<SectionKey>(KEYS);
   const [pyeong, setPyeong] = useState(false);
   const [unitIdx, setUnitIdx] = useState(0);
+  const { place } = useMy();
 
   const notice = getById(noticeId) ?? saved.find((n) => n.id === noticeId);
   const complex = notice?.complexes?.find((c) => c.id === complexId);
@@ -48,6 +51,10 @@ export default function ComplexScreen() {
   const area = (m2: number) => (pyeong ? `${toPyeong(m2)}평` : `${m2}㎡`);
   const supplyArea = (u: Unit) => Math.round((u.exclusive + u.common) * 100) / 100;
   const status = getStatus(notice.applyStart, notice.applyEnd);
+  const commute =
+    place && complex.latitude !== undefined && complex.longitude !== undefined
+      ? estimateMinutes(distanceKm(place, { latitude: complex.latitude, longitude: complex.longitude }))
+      : null;
 
   return (
     <View style={{ flex: 1, backgroundColor: t.background }}>
@@ -79,6 +86,15 @@ export default function ComplexScreen() {
           <SectionTitle title="단지 정보" />
           <View style={styles.pad}>
             <KVGrid rows={basicRows(complex, notice.type)} />
+            <Pressable onPress={() => router.push('/place')} style={styles.commute} accessibilityRole="button">
+              <Ionicons name="train-outline" size={15} color={t.primary} />
+              <Text style={[Type.captionStrong, { color: t.primary, flex: 1 }]}>
+                {commute !== null
+                  ? `${place?.name}까지 대중교통 약 ${commute}분 (추정)`
+                  : '출퇴근 기준 장소를 정하면 예상 시간을 보여드려요'}
+              </Text>
+              <Ionicons name="chevron-forward" size={13} color={t.primary} />
+            </Pressable>
           </View>
         </View>
         <Divider />
@@ -112,6 +128,15 @@ export default function ComplexScreen() {
             <Text style={[Type.caption, styles.note, { color: t.textTertiary }]}>
               괄호 안은 공급면적(전용+공용)이에요. 금액은 기본 조건이며, 보증금·월세 전환은 공고문을 확인하세요.
             </Text>
+            <Pressable
+              onPress={() =>
+                router.push({ pathname: '/calc', params: { deposit: String(unit.deposit), rent: String(unit.rent) } })
+              }
+              style={[styles.calcBtn, { borderColor: t.border }]}
+              accessibilityRole="button">
+              <Ionicons name="calculator-outline" size={14} color={t.textSecondary} />
+              <Text style={[Type.captionStrong, { color: t.textSecondary }]}>{unit.type} 보증금↔월세 전환 계산</Text>
+            </Pressable>
           </View>
         </View>
         <Divider />
@@ -196,6 +221,18 @@ function SectionTitle({ title, right }: { title: string; right?: React.ReactNode
 }
 
 const styles = StyleSheet.create({
+  commute: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: Spacing.md },
+  calcBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    height: 32,
+    marginTop: Spacing.sm,
+  },
   pad: { paddingHorizontal: Spacing.page },
   head: { gap: 6, paddingHorizontal: Spacing.page, paddingTop: Spacing.xs, paddingBottom: Spacing.lg },
   tags: { flexDirection: 'row', gap: 6 },

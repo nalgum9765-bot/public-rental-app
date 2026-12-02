@@ -7,6 +7,7 @@ import { NoticeCard } from '@/components/notice-card';
 import { Divider, EmptyState, ListRow } from '@/components/ui';
 import { Radius, Spacing, Type } from '@/constants/theme';
 import { useFavorites } from '@/context/favorites';
+import { useMy } from '@/context/my';
 import { usePermission } from '@/context/permission';
 import { useToast } from '@/context/toast';
 import { useTheme } from '@/hooks/use-theme';
@@ -16,6 +17,7 @@ export default function FavoritesScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { saved: savedRaw, hasReminder, rescheduleMissing } = useFavorites();
+  const { applications } = useMy();
   const { state: perm, enable } = usePermission();
   const toast = useToast();
   const alertsOn = perm === 'granted';
@@ -65,6 +67,14 @@ export default function FavoritesScreen() {
             title="새 공고 알림"
             description="관심 지역·유형에 새 공고가 뜨면 알려드려요"
             onPress={() => router.push('/alerts')}
+          />
+          <ListRow
+            icon="document-text"
+            iconColor={t.open}
+            iconBg={t.openSoft}
+            title="내 신청 기록"
+            description={applications.length ? `${applications.length}건 · 진행 상황과 메모` : '신청한 공고의 진행 상황과 메모'}
+            onPress={() => router.push('/applications')}
           />
 
           {saved.length > 0 && (perm === 'undetermined' || perm === 'denied') ? (

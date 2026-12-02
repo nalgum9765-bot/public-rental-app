@@ -1,9 +1,36 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import type { ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Radius, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+
+/** 아래에서 올라오는 시트 (바깥을 누르면 닫힘) */
+export function Sheet({
+  visible,
+  title,
+  onClose,
+  children,
+}: {
+  visible: boolean;
+  title?: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="닫기" />
+      <View style={[styles.sheet, { backgroundColor: t.card, paddingBottom: insets.bottom + Spacing.md }]}>
+        <View style={[styles.handle, { backgroundColor: t.border }]} />
+        {title ? <Text style={[Type.heading, styles.title, { color: t.text }]}>{title}</Text> : null}
+        {children}
+      </View>
+    </Modal>
+  );
+}
 
 /** 여러 선택지 중 하나를 고르는 아래 시트 (정렬, 지역 등) */
 export function ChoiceSheet<T extends string>({
@@ -22,13 +49,8 @@ export function ChoiceSheet<T extends string>({
   onClose: () => void;
 }) {
   const t = useTheme();
-  const insets = useSafeAreaInsets();
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="닫기" />
-      <View style={[styles.sheet, { backgroundColor: t.card, paddingBottom: insets.bottom + Spacing.md }]}>
-        <View style={[styles.handle, { backgroundColor: t.border }]} />
-        <Text style={[Type.heading, styles.title, { color: t.text }]}>{title}</Text>
+    <Sheet visible={visible} title={title} onClose={onClose}>
         {options.map((o) => {
           const on = o.value === value;
           return (
@@ -46,8 +68,7 @@ export function ChoiceSheet<T extends string>({
             </Pressable>
           );
         })}
-      </View>
-    </Modal>
+    </Sheet>
   );
 }
 

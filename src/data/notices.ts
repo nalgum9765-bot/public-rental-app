@@ -6,7 +6,7 @@
  * 실제 API 설정(.env)이 없거나 호출에 실패하면 src/data/api.ts 가 이 데이터를 사용합니다.
  */
 import { sampleComplexes, type Complex } from '@/data/complexes';
-import { daysFromToday } from '@/lib/date';
+import { daysFromToday, parseDate, toDateString } from '@/lib/date';
 
 export const HOUSING_TYPES = [
   '국민임대',
@@ -42,6 +42,12 @@ export type Notice = {
   deposit?: [number, number]; // 임대보증금 범위 (만원)
   rent?: [number, number]; // 월 임대료 범위 (만원)
   winnerDate?: string;
+  /** 서류 제출 기간 (당첨 대상자 서류 제출) */
+  docsStart?: string;
+  docsEnd?: string;
+  /** 계약 기간 */
+  contractStart?: string;
+  contractEnd?: string;
   summary?: string;
   /** API 원본의 유형명 (예: '행복주택(신혼희망)') */
   rawType?: string;
@@ -312,7 +318,19 @@ export const SAMPLE_NOTICES: Notice[] = RAW_SAMPLES.map((n) => {
   const complexes = sampleComplexes(n);
   // 모집 호수는 매물들의 공급 세대 합과 맞춤
   const supply = complexes.reduce((a, c) => a + c.units.reduce((b, u) => b + u.supplyUnits, 0), 0);
-  return { ...n, complexes, units: supply || n.units };
+  // 샘플 일정: 접수 마감 1주 뒤 서류 제출, 발표 3주 뒤 계약 (실제 공고는 공고문 기준)
+  const after = (date: string, days: number) => {
+    const d = parseDate(date);
+    return toDateString(new Date(d.getFullYear(), d.getMonth(), d.getDate() + days));
+  };
+  return {
+    ...n,
+    complexes,
+    units: supply || n.units,
+    docsStart: after(n.applyEnd, 7),
+    docsEnd: after(n.applyEnd, 11),
+    ...(n.winnerDate ? { contractStart: after(n.winnerDate, 21), contractEnd: after(n.winnerDate, 23) } : {}),
+  };
 });
 
 /** 화면 표시용 제목 (샘플 표시는 제목 대신 '샘플' 태그로 보여줌) */

@@ -45,7 +45,13 @@
           "color": "#2563EB"
         }
       ],
-      "expo-background-task"
+      "expo-background-task",
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "공고 일정(접수·발표·계약)을 캘린더에 추가할 때 사용해요."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

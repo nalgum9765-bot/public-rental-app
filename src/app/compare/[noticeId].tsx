@@ -7,12 +7,17 @@ import { BuildingArt } from '@/components/building-art';
 import { EmptyState } from '@/components/ui';
 import { Font, Radius, Spacing, Type } from '@/constants/theme';
 import { useNotices } from '@/context/notices';
+import { TermInfo } from '@/components/term-info';
+import { useMy } from '@/context/my';
 import { findListings, listingKey, toPyeong, type Listing } from '@/data/complexes';
+import { distanceKm, estimateMinutes, type Place } from '@/data/places';
 import { isSampleNotice } from '@/data/notices';
 import { useTheme } from '@/hooks/use-theme';
 
 type Row = {
   label: string;
+  /** 라벨 옆 ⓘ 용어 풀이 */
+  term?: string;
   value: (l: Listing) => string;
   /** 비교용 숫자와 '좋은 쪽' (큰 게 좋음 / 작은 게 좋음). 없으면 강조 안 함 */
   score?: (l: Listing) => number | undefined;
@@ -30,7 +35,7 @@ const GROUPS: { title: string; rows: Row[] }[] = [
   {
     title: '비용',
     rows: [
-      { label: '임대보증금', value: (l) => `${man(l.unit.deposit)}원`, score: (l) => l.unit.deposit, better: 'low' },
+      { label: '임대보증금', term: '임대보증금', value: (l) => `${man(l.unit.deposit)}원`, score: (l) => l.unit.deposit, better: 'low' },
       {
         label: '월 임대료',
         value: (l) => (l.unit.rent ? `${l.unit.rent}만원` : '없음'),
@@ -44,11 +49,12 @@ const GROUPS: { title: string; rows: Row[] }[] = [
     rows: [
       {
         label: '전용면적',
+        term: '전용면적',
         value: (l) => `${toPyeong(l.unit.exclusive)}평\n${l.unit.exclusive}㎡`,
         score: (l) => l.unit.exclusive,
         better: 'high',
       },
-      { label: '공급면적', value: (l) => `${toPyeong(supplyArea(l))}평`, score: supplyArea, better: 'high' },
+      { label: '공급면적', term: '공급면적', value: (l) => `${toPyeong(supplyArea(l))}평`, score: supplyArea, better: 'high' },
       { label: '모집인원', value: (l) => `${l.unit.supplyUnits}호`, score: (l) => l.unit.supplyUnits, better: 'high' },
       { label: '주택형', value: (l) => l.unit.type },
     ],
@@ -80,12 +86,29 @@ const GROUPS: { title: string; rows: Row[] }[] = [
   },
 ];
 
+/** 출퇴근 기준 장소가 있으면 '단지' 묶음 맨 앞에 예상 시간 줄을 추가 */
+function groupsWith(place: Place | null) {
+  if (!place) return GROUPS;
+  const minutes = (l: Listing) =>
+    l.complex.latitude !== undefined && l.complex.longitude !== undefined
+      ? estimateMinutes(distanceKm(place, { latitude: l.complex.latitude, longitude: l.complex.longitude }))
+      : undefined;
+  const row: Row = {
+    label: `🚇 ${place.name}`,
+    value: (l) => (minutes(l) !== undefined ? `약 ${minutes(l)}분` : '-'),
+    score: minutes,
+    better: 'low',
+  };
+  return GROUPS.map((g) => (g.title === '단지' ? { ...g, rows: [row, ...g.rows] } : g));
+}
+
 /** 고른 매물(최대 3개)을 열로 나란히 놓고 항목별로 비교. 줄마다 가장 유리한 값을 파랗게 */
 export default function CompareScreen() {
   const { noticeId, items } = useLocalSearchParams<{ noticeId: string; items?: string }>();
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { getById } = useNotices();
+  const { place } = useMy();
   const notice = getById(noticeId);
   const keys = (items ?? '').split(',').filter(Boolean);
   const listings = notice ? findListings(notice.complexes ?? [], keys) : [];
@@ -143,7 +166,7 @@ export default function CompareScreen() {
         ) : null}
       </View>
 
-      {GROUPS.map((g) => (
+      {groupsWith(place).map((g) => (
         <View key={g.title}>
           <Text style={[Type.captionStrong, styles.group, { color: t.textTertiary, backgroundColor: t.subtle }]}>
             {g.title}
@@ -152,7 +175,10 @@ export default function CompareScreen() {
             const best = bestOf(row);
             return (
               <View key={row.label} style={[styles.row, { borderBottomColor: t.border }]}>
-                <Text style={[Type.caption, styles.label, { color: t.textSecondary }]}>{row.label}</Text>
+                <View style={styles.label}>
+                  <Text style={[Type.caption, { color: t.textSecondary }]}>{row.label}</Text>
+                  {row.term ? <TermInfo term={row.term} /> : null}
+                </View>
                 <View style={styles.values}>
                   {listings.map((l, i) => {
                     const on = best.includes(i);
@@ -177,7 +203,8 @@ export default function CompareScreen() {
       ))}
 
       <Text style={[Type.caption, styles.note, { color: t.textTertiary }]}>
-        파란 글씨는 그 항목에서 가장 유리한 값이에요 (넓을수록·쌀수록·모집인원이 많을수록·새 건물일수록).{'\n'}
+        파란 글씨는 그 항목에서 가장 유리한 값이에요 (넓을수록·쌀수록·모집인원이 많을수록·새 건물일수록
+        {place ? '·가까울수록' : ''}).{place ? ' 출퇴근 시간은 직선거리로 어림한 값이에요.' : ''}{'\n'}
         경쟁률과 세부 조건은 공고 원문에서 확인하세요.
         {isSampleNotice(notice) ? '\n이 매물들은 화면 확인용 샘플이에요.' : ''}
       </Text>
@@ -223,7 +250,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.page,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  label: { width: 76 },
+  label: { width: 76, flexDirection: 'row', alignItems: 'center', gap: 2, flexWrap: 'wrap' },
   values: { flex: 1, flexDirection: 'row', gap: Spacing.sm },
   cell: { flex: 1, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
   bestText: { fontFamily: Font.bold, fontSize: 14, lineHeight: 20 },

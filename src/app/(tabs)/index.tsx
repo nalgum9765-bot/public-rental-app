@@ -9,6 +9,7 @@ import { NoticeTile } from '@/components/notice-tile';
 import { pressScale, Skeleton } from '@/components/ui';
 import { Font, Radius, Spacing, Type } from '@/constants/theme';
 import { useFavorites } from '@/context/favorites';
+import { useMy } from '@/context/my';
 import { useNotices } from '@/context/notices';
 import { useProfile } from '@/context/profile';
 import { useRegion } from '@/context/region';
@@ -126,6 +127,8 @@ export default function HomeScreen() {
           </View>
         </View>
 
+        <Tools />
+
         {initialLoading ? (
           <GridSkeleton />
         ) : (
@@ -173,6 +176,47 @@ export default function HomeScreen() {
           setSheetOpen(false);
         }}
       />
+    </View>
+  );
+}
+
+const TOOLS = [
+  { icon: 'calculator-outline', label: '전환 계산기', href: '/calc' },
+  { icon: 'document-text-outline', label: '내 신청 기록', href: '/applications' },
+  { icon: 'train-outline', label: '출퇴근 장소', href: '/place' },
+  { icon: 'book-outline', label: '용어 풀이', href: '/glossary' },
+] as const;
+
+/** 홈의 도구 줄: 계산기 · 신청 기록 · 출퇴근 · 용어 */
+function Tools() {
+  const t = useTheme();
+  const { applications, place } = useMy();
+  const sub: Record<string, string | undefined> = {
+    '/applications': applications.length ? `${applications.length}건` : undefined,
+    '/place': place?.name,
+  };
+  return (
+    <View style={styles.tools}>
+      {TOOLS.map((x) => (
+        <Pressable
+          key={x.href}
+          onPress={() => router.push(x.href)}
+          style={({ pressed }) => [styles.tool, pressScale(pressed)]}
+          accessibilityRole="button"
+          accessibilityLabel={x.label}>
+          <View style={[styles.toolIcon, { backgroundColor: t.fill }]}>
+            <Ionicons name={x.icon} size={20} color={t.textSecondary} />
+          </View>
+          <Text style={[Type.captionStrong, { color: t.text }]} numberOfLines={1}>
+            {x.label}
+          </Text>
+          {sub[x.href] ? (
+            <Text style={[Type.tiny, { color: t.primary }]} numberOfLines={1}>
+              {sub[x.href]}
+            </Text>
+          ) : null}
+        </Pressable>
+      ))}
     </View>
   );
 }
@@ -306,6 +350,9 @@ function GridSkeleton() {
 }
 
 const styles = StyleSheet.create({
+  tools: { flexDirection: 'row', paddingHorizontal: Spacing.md, paddingTop: Spacing.lg, paddingBottom: Spacing.xs },
+  tool: { flex: 1, alignItems: 'center', gap: 5 },
+  toolIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   pad: { paddingHorizontal: Spacing.page },
   band: {
     paddingHorizontal: Spacing.page,
