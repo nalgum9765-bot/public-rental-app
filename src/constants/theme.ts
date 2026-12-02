@@ -2,75 +2,75 @@ import { Platform, type TextStyle } from 'react-native';
 
 /** 글자색은 흰/옅은 회색 배경에서 대비 4.5:1 이상 (WCAG AA) — 바꿀 때 대비를 다시 확인하세요 */
 /**
- * 색 체계 — 앱 캐릭터 '집'에서 가져온 세 가지만 써요.
- * · 먹색(ink): 캐릭터 테두리·지붕 → 글자, 강조(굵게), 선택
- * · 노랑(brand): 캐릭터의 반짝이 → 큰 버튼, '접수중', 브랜드 포인트 (위 글자는 먹색)
- * · 크림빛 회색: 캐릭터 몸통 → 배경, 칩, 구분선, '접수예정·마감'
+ * 색 체계 — 차콜과 파랑 두 계열만 써요.
+ * · 차콜: 글자, 아이콘, 선택된 칩, 회색 배경(같은 계열의 옅은 톤)
+ * · 파랑: 큰 버튼, '접수중', 링크·D-day 같은 강조 글자, 스위치
  * 예외로 빨강은 '마감 임박'과 경고·하트에만 써요.
- * (primary·open·upcoming 같은 이름은 화면 코드 호환용으로 남기고 위 세 가지 값으로 맞췄어요)
+ * (primary·brand·open 같은 이름은 화면 코드 호환용 — 값은 위 두 계열로 맞춤)
+ * 글자색은 흰 바탕 대비 4.5:1 이상.
  */
-const INK = '#1F1E1C';
-const YELLOW = '#FFC93C';
+const CHARCOAL = '#1F2125';
+const BLUE = '#2563D9';
 export const Colors = {
   light: {
-    text: INK,
-    textSecondary: '#4D4A45',
-    textTertiary: '#6B665E',
+    text: CHARCOAL,
+    textSecondary: '#4A4E55',
+    textTertiary: '#666B73',
     background: '#FFFFFF',
     card: '#FFFFFF',
-    subtle: '#FAF8F4',
-    fill: '#F3F0EA',
-    divider: '#F3F0EA',
-    pressed: '#F3F0EA',
-    border: '#E8E3DA',
-    brand: YELLOW,
-    brandPressed: '#F5B914',
-    brandSoft: '#FFF4D4',
-    onBrand: INK,
-    primary: INK, // 강조 글자는 먹색(굵게)
-    primaryPressed: '#000000',
-    primarySoft: '#FFF4D4', // 선택·강조 배경은 연노랑
+    subtle: '#F8F9FA',
+    fill: '#F1F3F5',
+    divider: '#F1F3F5',
+    pressed: '#F1F3F5',
+    border: '#E3E6EA',
+    brand: BLUE, // 큰 버튼 (흰 글자)
+    brandPressed: '#1D50B5',
+    brandSoft: '#EAF1FF',
+    onBrand: '#FFFFFF',
+    primary: BLUE, // 강조 글자
+    primaryPressed: '#1D50B5',
+    primarySoft: '#EAF1FF',
     onPrimary: '#FFFFFF',
-    open: INK,
-    openSoft: '#FFF4D4',
-    upcoming: '#4D4A45',
-    upcomingSoft: '#F3F0EA',
-    closed: '#8C877E',
-    closedSoft: '#F3F0EA',
+    open: BLUE,
+    openSoft: '#EAF1FF',
+    upcoming: '#4A4E55',
+    upcomingSoft: '#F1F3F5',
+    closed: '#666B73',
+    closedSoft: '#F1F3F5',
     danger: '#D33B3B',
-    dangerSoft: '#FDECEA',
+    dangerSoft: '#FDECEC',
     tabBar: '#FFFFFF',
-    band: '#FFF6DE',
+    band: '#EAF2FF', // 홈 상단 연한 파랑 띠
   },
   dark: {
-    text: '#F3F0EA',
-    textSecondary: '#BDB7AD',
-    textTertiary: '#9D978C',
-    background: '#191816',
-    card: '#191816',
-    subtle: '#211F1C',
-    fill: '#2D2A26',
-    divider: '#100F0E',
-    pressed: '#25231F',
-    border: '#2D2A26',
-    brand: YELLOW,
-    brandPressed: '#F5B914',
-    brandSoft: '#3A3018',
-    onBrand: INK,
-    primary: '#F3F0EA',
-    primaryPressed: '#FFFFFF',
-    primarySoft: '#3A3018',
-    onPrimary: '#191816',
-    open: '#F3F0EA',
-    openSoft: '#3A3018',
-    upcoming: '#BDB7AD',
-    upcomingSoft: '#2D2A26',
-    closed: '#8C877E',
-    closedSoft: '#26241F',
+    text: '#F1F3F5',
+    textSecondary: '#B3B8C0',
+    textTertiary: '#9399A2',
+    background: '#17181B',
+    card: '#17181B',
+    subtle: '#1F2024',
+    fill: '#2A2C31',
+    divider: '#0F1012',
+    pressed: '#232428',
+    border: '#2A2C31',
+    brand: '#6FA6FF',
+    brandPressed: '#5794FA',
+    brandSoft: '#1C2A44',
+    onBrand: '#0E1726',
+    primary: '#6FA6FF',
+    primaryPressed: '#5794FA',
+    primarySoft: '#1C2A44',
+    onPrimary: '#0E1726',
+    open: '#6FA6FF',
+    openSoft: '#1C2A44',
+    upcoming: '#B3B8C0',
+    upcomingSoft: '#2A2C31',
+    closed: '#9399A2',
+    closedSoft: '#232428',
     danger: '#FF6B6B',
     dangerSoft: '#3D1E1E',
-    tabBar: '#191816',
-    band: '#2A2416',
+    tabBar: '#17181B',
+    band: '#17243B',
   },
 } as const;
 
