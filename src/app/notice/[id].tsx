@@ -16,7 +16,7 @@ import { useFavorites } from '@/context/favorites';
 import { useNotices } from '@/context/notices';
 import { useProfile } from '@/context/profile';
 import { useToast } from '@/context/toast';
-import { listingsOf, SORTS, type SortKey } from '@/data/complexes';
+import { listingKey, listingsOf, MAX_COMPARE, SORTS, type SortKey } from '@/data/complexes';
 import { displayTitle, isSampleNotice, type Notice } from '@/data/notices';
 import { useTheme } from '@/hooks/use-theme';
 import { daysUntil, formatDate, getStatus } from '@/lib/date';
@@ -42,6 +42,7 @@ export default function NoticeDetailScreen() {
   const toast = useToast();
   const { setScrollView, headerProps, sectionProps, onScroll, active, jump } = useAnchors<SectionKey>(SECTION_KEYS);
   const notice = getById(id) ?? savedList.find((n) => n.id === id);
+  const [compare, setCompare] = useState<string[]>([]); // 비교할 매물 키 (최대 3개)
 
   // 알림을 눌러 바로 들어온 경우 공고 목록을 아직 불러오는 중일 수 있음
   if (!notice && loading) return <ActivityIndicator style={{ marginTop: 64 }} color={t.primary} />;
@@ -53,6 +54,18 @@ export default function NoticeDetailScreen() {
   const status = getStatus(notice.applyStart, notice.applyEnd);
   const saved = isFavorite(notice.id);
   const sample = isSampleNotice(notice);
+  const left = daysUntil(notice.applyEnd);
+  const dday =
+    status === 'open'
+      ? { text: left === 0 ? '오늘 마감' : `마감 D-${left}`, color: left <= 1 ? t.danger : t.primary }
+      : status === 'upcoming'
+        ? { text: `접수 D-${daysUntil(notice.applyStart)}`, color: t.upcoming }
+        : { text: '접수 마감', color: t.textTertiary };
+  const toggleCompare = (key: string) => {
+    if (compare.includes(key)) return setCompare(compare.filter((k) => k !== key));
+    if (compare.length >= MAX_COMPARE) return toast.show(`비교는 최대 ${MAX_COMPARE}개까지 담을 수 있어요`);
+    setCompare([...compare, key]);
+  };
   const open = () => WebBrowser.openBrowserAsync(notice.url);
 
   const share = async () => {
@@ -67,7 +80,7 @@ export default function NoticeDetailScreen() {
     <View style={{ flex: 1, backgroundColor: t.background }}>
       <Stack.Screen
         options={{
-          title: '',
+          title: '모집공고',
           headerRight: () => (
             <Pressable onPress={share} hitSlop={10} accessibilityLabel="공유하기" style={{ paddingHorizontal: 8 }}>
               <Ionicons name="share-outline" size={20} color={t.textSecondary} />
@@ -100,10 +113,10 @@ export default function NoticeDetailScreen() {
             <View style={styles.dates}>
               <StatusBadge status={status} />
               <Text style={[Type.caption, { color: t.textSecondary, flex: 1 }]}>
-                공고 {formatDate(notice.announceDate)} ·{' '}
                 {sample
                   ? `접수 ${formatDate(notice.applyStart)} ~ ${formatDate(notice.applyEnd)}`
                   : `마감 ${formatDate(notice.applyEnd)}`}
+                <Text style={[Type.captionStrong, { color: dday.color }]}> · {dday.text}</Text>
               </Text>
             </View>
             <Pressable
@@ -119,8 +132,8 @@ export default function NoticeDetailScreen() {
                   : '관심공고 저장'}
               </Text>
             </Pressable>
+            <MyEligibility notice={notice} />
           </View>
-          <MyEligibility notice={notice} />
         </View>
 
         {/* 1: 구역 탭 (위에 붙음) */}
@@ -131,7 +144,7 @@ export default function NoticeDetailScreen() {
         </View>
         <Divider />
         <View {...sectionProps('list')}>
-          <ListingsSection notice={notice} />
+          <ListingsSection notice={notice} compare={compare} onToggleCompare={toggleCompare} />
         </View>
         <Divider />
         <View {...sectionProps('sched')}>
@@ -142,6 +155,28 @@ export default function NoticeDetailScreen() {
           <InfoSection notice={notice} onOpen={open} />
         </View>
       </ScrollView>
+
+      {compare.length ? (
+        <View style={[styles.compareBar, { bottom: 84 + insets.bottom, backgroundColor: t.text }]}>
+          <Pressable onPress={() => setCompare([])} hitSlop={8} accessibilityLabel="비교 목록 비우기">
+            <Ionicons name="close" size={18} color={t.background} />
+          </Pressable>
+          <Pressable
+            style={styles.compareGo}
+            onPress={() =>
+              router.push({
+                pathname: '/compare/[noticeId]',
+                params: { noticeId: notice.id, items: compare.join(',') },
+              })
+            }
+            accessibilityRole="button">
+            <Text style={[Type.bodyStrong, { color: t.background }]}>
+              선택한 매물 비교하기 ({compare.length}/{MAX_COMPARE})
+            </Text>
+            <Ionicons name="chevron-forward" size={16} color={t.background} />
+          </Pressable>
+        </View>
+      ) : null}
 
       <BottomCTA>
         <PrimaryButton
@@ -173,18 +208,19 @@ function MyEligibility({ notice }: { notice: Notice }) {
   const { profile, results } = useProfile();
   const r = results?.find((x) => x.type === notice.type);
 
-  let icon: 'checkmark-circle' | 'alert-circle' | 'close-circle' | 'person-circle-outline' = 'person-circle-outline';
+  if (!profile) return null; // 진단 전에는 표시하지 않음 (진단 안내는 아래 '자격진단' 버튼)
+  let icon: 'checkmark-circle' | 'alert-circle' | 'close-circle' | 'help-circle' = 'help-circle';
   let color: string = t.textSecondary;
-  let title = '내 조건으로 신청할 수 있을까요?';
-  let sub: string | null = '1분 자격진단으로 확인해 보세요';
-  if (profile && !r) {
+  let title = '';
+  let sub: string | null = null;
+  if (!r) {
     title = `${withTopic(notice.type)} 아직 자격진단을 지원하지 않아요`;
     sub = '신청자격은 공고 원문에서 확인하세요';
   } else if (r?.verdict === 'eligible') {
     icon = 'checkmark-circle';
     color = t.open;
     title = `내 조건으로 신청할 수 있어요${r.track ? ` · ${r.track}` : ''}`;
-    sub = '간이 진단이에요. 세부 조건은 원문을 확인하세요';
+    sub = null;
   } else if (r?.verdict === 'maybe') {
     icon = 'alert-circle';
     color = t.upcoming;
@@ -198,16 +234,12 @@ function MyEligibility({ notice }: { notice: Notice }) {
   }
 
   return (
-    <Pressable
-      onPress={() => router.push('/check')}
-      style={({ pressed }) => [styles.mine, { backgroundColor: t.subtle }, pressed && { backgroundColor: t.pressed }]}
-      accessibilityRole="button">
-      <Ionicons name={icon} size={18} color={color} />
-      <View style={{ flex: 1 }}>
-        <Text style={[Type.captionStrong, { color }]}>{title}</Text>
-        {sub ? <Text style={[Type.caption, { color: t.textSecondary }]}>{sub}</Text> : null}
-      </View>
-      <Ionicons name="chevron-forward" size={14} color={t.textTertiary} />
+    <Pressable onPress={() => router.push('/check')} style={styles.mine} accessibilityRole="button">
+      <Ionicons name={icon} size={15} color={color} />
+      <Text style={[Type.captionStrong, { color, flexShrink: 1 }]} numberOfLines={1}>
+        {title}
+        {sub ? <Text style={[Type.caption, { color: t.textSecondary }]}> · {sub}</Text> : null}
+      </Text>
     </Pressable>
   );
 }
@@ -228,24 +260,8 @@ function H({ title, sub, right }: { title: string; sub?: string; right?: React.R
 function ConditionSection({ notice }: { notice: Notice }) {
   const t = useTheme();
   const [showIncome, setShowIncome] = useState(false);
-  const status = getStatus(notice.applyStart, notice.applyEnd);
-  const left = daysUntil(notice.applyEnd);
-  const line =
-    status === 'open'
-      ? {
-          text: left === 0 ? '오늘 접수가 마감돼요' : `마감까지 ${left}일 남았어요`,
-          color: left <= 1 ? t.danger : t.primary,
-        }
-      : status === 'upcoming'
-        ? { text: `${daysUntil(notice.applyStart)}일 뒤에 접수가 시작돼요`, color: t.upcoming }
-        : { text: '접수가 마감됐어요', color: t.textTertiary };
-
   return (
     <View style={{ paddingBottom: Spacing.xl }}>
-      <View style={styles.deadline}>
-        <Ionicons name="time-outline" size={14} color={line.color} />
-        <Text style={[Type.captionStrong, { color: line.color }]}>{line.text}</Text>
-      </View>
       <H title={`${notice.type} 신청 조건`} sub="일반 기준 요약이에요. 공고마다 다를 수 있어요" />
       <View style={styles.pad}>
         <Table
@@ -279,7 +295,15 @@ function ConditionSection({ notice }: { notice: Notice }) {
 
 const PREVIEW = 5;
 
-function ListingsSection({ notice }: { notice: Notice }) {
+function ListingsSection({
+  notice,
+  compare,
+  onToggleCompare,
+}: {
+  notice: Notice;
+  compare: string[];
+  onToggleCompare: (key: string) => void;
+}) {
   const t = useTheme();
   const complexes = useMemo(() => notice.complexes ?? [], [notice.complexes]);
   const [sort, setSort] = useState<SortKey>('area');
@@ -315,7 +339,7 @@ function ListingsSection({ notice }: { notice: Notice }) {
     <View style={{ paddingBottom: Spacing.xl }}>
       <H
         title={`이번 공고 매물 ${listings.length}`}
-        sub={`${complexes.length}곳 · 총 ${supply.toLocaleString()}세대 공급 · 원하는 순서로 비교해 보세요`}
+        sub={`${complexes.length}곳 · 총 ${supply.toLocaleString()}세대 모집 · [비교]로 최대 3개를 나란히 볼 수 있어요`}
       />
       <View style={[styles.pad, styles.chips]}>
         <Chip label={SORTS[sort].label} icon="swap-vertical" selected onPress={() => setSheet('sort')} />
@@ -330,7 +354,13 @@ function ListingsSection({ notice }: { notice: Notice }) {
       </View>
 
       {shown.map((l) => (
-        <ListingRow key={`${l.complex.id}-${l.unit.type}`} notice={notice} listing={l} />
+        <ListingRow
+          key={listingKey(l)}
+          notice={notice}
+          listing={l}
+          compared={compare.includes(listingKey(l))}
+          onToggleCompare={() => onToggleCompare(listingKey(l))}
+        />
       ))}
       {listings.length > PREVIEW ? (
         <Pressable onPress={() => setExpanded(!expanded)} style={[styles.all, { backgroundColor: t.fill }]}>
@@ -343,6 +373,7 @@ function ListingsSection({ notice }: { notice: Notice }) {
       {/* 지도 */}
       <View style={styles.mapHead}>
         <Text style={[Type.subheading, { color: t.text, fontFamily: Font.bold }]}>지도에서 매물 보기</Text>
+        <Text style={[Type.caption, { color: t.textSecondary }]}>목록의 📍번호가 지도 위 번호와 같아요</Text>
       </View>
       <View style={[styles.mapBox, { borderColor: t.border }]}>
         <ListingMap noticeId={notice.id} complexes={complexes} />
@@ -494,7 +525,7 @@ function InfoSection({ notice, onOpen }: { notice: Notice; onOpen: () => void })
 
 const styles = StyleSheet.create({
   pad: { paddingHorizontal: Spacing.page },
-  head: { gap: 8, paddingHorizontal: Spacing.page, paddingTop: Spacing.xs, paddingBottom: Spacing.md },
+  head: { gap: 7, paddingHorizontal: Spacing.page, paddingTop: 0, paddingBottom: Spacing.md },
   headTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   regionBox: { borderWidth: 1, paddingHorizontal: 6, height: 22, justifyContent: 'center', borderRadius: 4 },
   provider: { marginLeft: 'auto' },
@@ -510,17 +541,7 @@ const styles = StyleSheet.create({
     height: 32,
     marginTop: 2,
   },
-  mine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginHorizontal: Spacing.lg,
-    marginBottom: Spacing.md,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 10,
-    borderRadius: Radius.md,
-  },
-  deadline: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: Spacing.page, paddingTop: 14 },
+  mine: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   h: {
     flexDirection: 'row',
     alignItems: 'flex-end',
@@ -549,6 +570,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   mapBtn: { marginBottom: 12, paddingHorizontal: 16, height: 34, borderRadius: Radius.pill, justifyContent: 'center' },
+  compareBar: {
+    position: 'absolute',
+    left: Spacing.page,
+    right: Spacing.page,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    height: 48,
+    borderRadius: Radius.pill,
+    shadowColor: '#000',
+    shadowOpacity: 0.18,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
+  },
+  compareGo: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, height: '100%' },
   tip: { marginHorizontal: Spacing.page, marginTop: Spacing.md, padding: Spacing.md, borderRadius: Radius.md, gap: 4 },
   step: { flexDirection: 'row', gap: Spacing.md },
   rail: { width: 20, alignItems: 'center' },

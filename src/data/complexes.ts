@@ -163,10 +163,10 @@ export function listingsOf(complexes: Complex[]): Listing[] {
 }
 
 export const SORTS = {
-  area: { label: '넓은 평수순', fn: (a: Listing, b: Listing) => b.unit.exclusive - a.unit.exclusive },
-  supply: { label: '많이 뽑는순', fn: (a: Listing, b: Listing) => b.unit.supplyUnits - a.unit.supplyUnits },
-  deposit: { label: '보증금 낮은순', fn: (a: Listing, b: Listing) => a.unit.deposit - b.unit.deposit },
-  rent: { label: '월세 낮은순', fn: (a: Listing, b: Listing) => a.unit.rent - b.unit.rent },
+  area: { label: '넓은 평수 순', fn: (a: Listing, b: Listing) => b.unit.exclusive - a.unit.exclusive },
+  supply: { label: '모집인원 많은 순', fn: (a: Listing, b: Listing) => b.unit.supplyUnits - a.unit.supplyUnits },
+  deposit: { label: '보증금 낮은 순', fn: (a: Listing, b: Listing) => a.unit.deposit - b.unit.deposit },
+  rent: { label: '월세 낮은 순', fn: (a: Listing, b: Listing) => a.unit.rent - b.unit.rent },
 } as const;
 export type SortKey = keyof typeof SORTS;
 
@@ -176,3 +176,14 @@ export function priceShort(u: Unit): string {
     u.deposit >= 10000 ? `${(u.deposit / 10000).toFixed(1).replace(/\.0$/, '')}억` : u.deposit.toLocaleString();
   return u.rent ? `${dep}/${u.rent}` : `${dep}`;
 }
+
+/** 매물 하나를 가리키는 키 (비교하기에 사용): 단지id|형 */
+export const listingKey = (l: Pick<Listing, 'complex' | 'unit'>) => `${l.complex.id}|${l.unit.type}`;
+
+/** 키 목록으로 매물 찾기 (순서 유지) */
+export function findListings(complexes: Complex[], keys: string[]): Listing[] {
+  const all = listingsOf(complexes);
+  return keys.map((k) => all.find((l) => listingKey(l) === k)).filter((l): l is Listing => Boolean(l));
+}
+
+export const MAX_COMPARE = 3;
