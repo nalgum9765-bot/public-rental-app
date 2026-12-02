@@ -162,13 +162,13 @@ export default function HomeScreen() {
   );
 }
 
-/** 색 띠 안의 바로가기 아이콘: 자격진단 · 관심공고 · 신청 기록 · 전환 계산 · 용어 풀이 */
+/** 색 띠 안의 바로가기 아이콘: 관심공고 · 자격진단 · 신청 기록 · 전환 계산 · 용어 풀이 */
 function Shortcuts({ savedCount }: { savedCount: number }) {
   const t = useTheme();
   const { applications } = useMy();
   const items = [
-    { icon: 'shield-checkmark', color: t.primary, label: '자격진단', go: () => router.navigate('/check') },
     { icon: 'heart', color: t.danger, label: '관심공고', badge: savedCount, go: () => router.navigate('/favorites') },
+    { icon: 'shield-checkmark', color: t.primary, label: '자격진단', go: () => router.navigate('/check') },
     { icon: 'document-text', color: t.open, label: '신청 기록', badge: applications.length, go: () => router.push('/applications') },
     { icon: 'calculator', color: t.upcoming, label: '전환 계산', go: () => router.push('/calc') },
     { icon: 'book', color: t.textSecondary, label: '용어 풀이', go: () => router.push('/glossary') },
