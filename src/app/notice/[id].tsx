@@ -23,17 +23,22 @@ import { listingKey, listingsOf, MAX_COMPARE, SORTS, type Listing, type SortKey 
 import { documentsFor } from '@/data/documents';
 import { distanceKm, estimateMinutes } from '@/data/places';
 import { displayTitle, isSampleNotice, noticeTags, type Notice } from '@/data/notices';
+import { useNoticeDetail } from '@/hooks/use-notice-detail';
+import { useComplexCoords } from '@/hooks/use-notice-places';
 import { useTheme } from '@/hooks/use-theme';
 import { daysUntil, formatDate, noticeStatus } from '@/lib/date';
 import { addToCalendar } from '@/lib/calendar';
 import { CRITERIA, eligibilitySummary, incomeTable } from '@/lib/eligibility';
 import { isUpcoming, noticeSchedule } from '@/lib/schedule';
 
+/** 자격 '신청 가능' 표시에만 쓰는 초록 (흰 바탕 대비 4.5 이상) */
+const SUCCESS = '#1E7F4F';
+const SUCCESS_SOFT = '#E6F4EC';
+
 const SECTIONS = [
   { key: 'cond', label: '조건' },
   { key: 'list', label: '매물' },
   { key: 'sched', label: '일정' },
-  { key: 'info', label: '정보' },
 ] as const;
 type SectionKey = (typeof SECTIONS)[number]['key'];
 const SECTION_KEYS = SECTIONS.map((s) => s.key);
@@ -48,9 +53,12 @@ export default function NoticeDetailScreen() {
   const insets = useSafeAreaInsets();
   const { isFavorite, toggle, saved: savedList, hasReminder } = useFavorites();
   const { getById, loading } = useNotices();
-  const { profile } = useProfile();
   const toast = useToast();
-  const notice = getById(id) ?? savedList.find((n) => n.id === id);
+  const baseNotice = getById(id) ?? savedList.find((n) => n.id === id);
+  // 실제 LH 공고는 공고 페이지에서 접수 기간·서류·발표 일정과 단지·주택형을 받아 채워요
+  const { notice: detailed } = useNoticeDetail(baseNotice);
+  const located = useComplexCoords(detailed?.complexes);
+  const notice = detailed && located ? { ...detailed, complexes: located } : detailed;
   const hasListings = Boolean(notice?.complexes?.length) || notice?.type === '전세임대';
   const { setScrollView, headerProps, sectionProps, onScroll, active, jump } = useAnchors<SectionKey>(
     hasListings ? SECTION_KEYS : KEYS_NO_LIST,
@@ -113,7 +121,7 @@ export default function NoticeDetailScreen() {
         {/* 0: 머리 */}
         <View {...headerProps}>
           <View style={styles.head}>
-            {notice.lhRef ? <NoticeHero notice={notice} /> : null}
+            {notice.lhRef ? <NoticeHero notice={notice} address={notice.complexes?.[0]?.address} /> : null}
             <View style={styles.headTop}>
               <Text style={[Type.caption, { color: t.textSecondary, flexShrink: 1 }]} numberOfLines={1}>
                 <Text style={[Type.captionStrong, { color: t.text }]}>{notice.rawType ?? notice.type}</Text>
@@ -148,18 +156,22 @@ export default function NoticeDetailScreen() {
               </Text>
             </Pressable>
             <Pressable
-              onPress={() => setStageSheet(true)}
+              onPress={() => {
+                if (app) return setStageSheet(true);
+                setApplication(notice, 'applied');
+                toast.show('신청 기록에 담았어요 · MY > 내 신청 기록에서 진행 상황을 바꿀 수 있어요');
+              }}
               style={[styles.save, { borderColor: app ? t.primary : t.border }]}
               accessibilityRole="button"
-              accessibilityLabel="내 신청 기록">
+              accessibilityLabel={app ? '신청 진행 상황 바꾸기' : '신청했어요 체크'}>
               {app ? (
                 <Text style={[Type.captionStrong, { color: t.primary }]}>
                   {STAGES[app.stage].emoji} {STAGES[app.stage].label}
                 </Text>
               ) : (
                 <>
-                  <Ionicons name="document-text-outline" size={15} color={t.textSecondary} />
-                  <Text style={[Type.captionStrong, { color: t.textSecondary }]}>신청 기록</Text>
+                  <Ionicons name="checkbox-outline" size={15} color={t.textSecondary} />
+                  <Text style={[Type.captionStrong, { color: t.textSecondary }]}>신청했어요</Text>
                 </>
               )}
             </Pressable>
@@ -191,10 +203,7 @@ export default function NoticeDetailScreen() {
         <View {...sectionProps('sched')}>
           <ScheduleSection notice={notice} />
         </View>
-        <Divider />
-        <View {...sectionProps('info')}>
-          <InfoSection notice={notice} onOpen={open} />
-        </View>
+        <Disclaimer notice={notice} />
       </ScrollView>
 
       {compare.length ? (
@@ -229,22 +238,16 @@ export default function NoticeDetailScreen() {
         ]}
         onSelect={(v) => {
           setApplication(notice, v === 'none' ? null : v);
-          toast.show(v === 'none' ? '신청 기록을 지웠어요' : `'${STAGES[v].label}'로 기록했어요 · 관심 탭 > 내 신청 기록`);
+          toast.show(v === 'none' ? '신청 기록을 지웠어요' : `'${STAGES[v].label}'로 기록했어요 · MY > 내 신청 기록`);
         }}
         onClose={() => setStageSheet(false)}
       />
 
       <BottomCTA>
         <PrimaryButton
-          label={profile ? '내 진단 보기' : '자격진단'}
-          variant="gray"
-          onPress={() => router.push('/check')}
-          style={{ flex: 1 }}
-        />
-        <PrimaryButton
-          label={status === 'open' ? '신청하러 가기' : '공고 원문 보기'}
+          label={status === 'open' ? `${notice.provider} 청약센터에서 신청하기` : '공고 원문 보기'}
           onPress={open}
-          style={{ flex: 2 }}
+          style={{ flex: 1 }}
         />
       </BottomCTA>
     </View>
@@ -274,7 +277,7 @@ function MyEligibility({ notice }: { notice: Notice }) {
     sub = '신청자격은 공고 원문에서 확인하세요';
   } else if (r?.verdict === 'eligible') {
     icon = 'checkmark-circle';
-    color = t.open;
+    color = SUCCESS;
     title = `내 조건으로 신청할 수 있어요${r.track ? ` · ${r.track}` : ''}`;
     sub = null;
   } else if (r?.verdict === 'maybe') {
@@ -290,7 +293,10 @@ function MyEligibility({ notice }: { notice: Notice }) {
   }
 
   return (
-    <Pressable onPress={() => router.push('/check')} style={styles.mine} accessibilityRole="button">
+    <Pressable
+      onPress={() => router.push('/check')}
+      style={[styles.mine, { backgroundColor: r?.verdict === 'eligible' ? SUCCESS_SOFT : t.fill }]}
+      accessibilityRole="button">
       <Ionicons name={icon} size={15} color={color} />
       <Text style={[Type.captionStrong, { color, flexShrink: 1 }]} numberOfLines={1}>
         {title}
@@ -551,6 +557,16 @@ function ScheduleSection({ notice }: { notice: Notice }) {
   const events = noticeSchedule(notice);
   const docs = documentsFor(notice);
   const docsReady = docs.filter((d) => docsDone(notice.id).includes(d.id)).length;
+  // 실제 공고는 제출 서류가 공고마다 달라서, 일반 체크리스트 대신 공고문 안내로
+  const docsLink = (
+    <Pressable
+      onPress={() => WebBrowser.openBrowserAsync(notice.url)}
+      style={[styles.inlineBtn, { borderColor: t.border }]}
+      accessibilityRole="link">
+      <Text style={[Type.captionStrong, { color: t.text }]}>제출 서류는 공고문에서 확인</Text>
+      <Ionicons name="open-outline" size={14} color={t.text} />
+    </Pressable>
+  );
   const docsButton = (
     <Pressable
       onPress={() => router.push({ pathname: '/docs/[noticeId]', params: { noticeId: notice.id } })}
@@ -570,7 +586,10 @@ function ScheduleSection({ notice }: { notice: Notice }) {
 
   return (
     <View style={{ paddingBottom: Spacing.xl }}>
-      <H title="공고 일정" sub="🔔 당일 오전 9시 알림 · 📅 내 캘린더에 추가" />
+      <H
+        title="공고 일정"
+        sub="[알림 받기]는 그날 오전 9시에 이 앱이 알려드려요 · [캘린더에 추가]는 휴대폰 기본 캘린더 앱에 일정을 넣어요"
+      />
       <View style={styles.pad}>
         {events.map((e, i) => {
           const done = daysUntil(e.end ?? e.date) < 0;
@@ -619,7 +638,7 @@ function ScheduleSection({ notice }: { notice: Notice }) {
                         color={alarm ? t.primary : t.textSecondary}
                       />
                       <Text style={[Type.tiny, { color: alarm ? t.primary : t.textSecondary }]}>
-                        {alarm ? '알림 켜짐' : '알림'}
+                        {alarm ? '알림 켜짐' : '알림 받기'}
                       </Text>
                     </Pressable>
                     <Pressable
@@ -632,17 +651,19 @@ function ScheduleSection({ notice }: { notice: Notice }) {
                       accessibilityRole="button"
                       accessibilityLabel={`${e.label} 캘린더에 추가`}>
                       <Ionicons name="calendar-outline" size={13} color={t.textSecondary} />
-                      <Text style={[Type.tiny, { color: t.textSecondary }]}>캘린더</Text>
+                      <Text style={[Type.tiny, { color: t.textSecondary }]}>캘린더에 추가</Text>
                     </Pressable>
                   </View>
                 ) : null}
-                {e.key === 'docs' ? docsButton : null}
+                {e.key === 'docs' ? (notice.lhRef ? docsLink : docsButton) : null}
                 {/* 신청 버튼은 화면 아래 [신청하러 가기] 하나로 */}
               </View>
             </View>
           );
         })}
-        {events.some((e) => e.key === 'docs') ? null : <View style={{ marginBottom: Spacing.md }}>{docsButton}</View>}
+        {events.some((e) => e.key === 'docs') || notice.lhRef ? null : (
+          <View style={{ marginBottom: Spacing.md }}>{docsButton}</View>
+        )}
         {isSampleNotice(notice) ? (
           <Text style={[Type.caption, { color: t.textTertiary }]}>서류 제출·계약 일정은 샘플이에요.</Text>
         ) : null}
@@ -651,43 +672,20 @@ function ScheduleSection({ notice }: { notice: Notice }) {
   );
 }
 
-function InfoSection({ notice, onOpen }: { notice: Notice; onOpen: () => void }) {
+/** 맨 아래 작은 안내 (공급기관·원문 링크는 아래 버튼과 일정 칸에 있어요) */
+function Disclaimer({ notice }: { notice: Notice }) {
   const t = useTheme();
-  const rows: [string, string, (() => void)?][] = [
-    ['공급기관', notice.provider],
-    ['청약센터', notice.url.replace(/^https?:\/\//, '').split('/')[0], onOpen],
-    ['공고문', '원문에서 보기', onOpen],
-    ['문의', '공고문에 적힌 문의처를 확인하세요'],
-  ];
   return (
-    <View style={{ paddingBottom: Spacing.lg }}>
-      <H title="공고 정보" />
-      {rows.map(([k, v, action]) => (
-        <View key={k} style={styles.infoRow}>
-          <Text style={[Type.body, { color: t.textTertiary, width: 72 }]}>{k}</Text>
-          {action ? (
-            <Pressable onPress={action} style={[styles.infoBtn, { backgroundColor: t.fill }]} accessibilityRole="link">
-              <Text style={[Type.captionStrong, { color: t.text }]} numberOfLines={1}>
-                {v}
-              </Text>
-              <Ionicons name="open-outline" size={13} color={t.textSecondary} />
-            </Pressable>
-          ) : (
-            <Text style={[Type.body, { color: t.text, flex: 1 }]}>{v}</Text>
-          )}
-        </View>
-      ))}
-      <View style={[styles.disclaimer, { backgroundColor: t.subtle }]}>
-        <Text style={[Type.caption, { color: t.textTertiary }]}>
-          · 세부 신청자격과 선정기준은 공고 원문이 우선이에요.
-        </Text>
-        <Text style={[Type.caption, { color: t.textTertiary }]}>
-          · 이 앱은 입주자를 선정하는 기관이 아니며, 당첨 여부에 대해 책임지지 않아요.
-        </Text>
-        {isSampleNotice(notice) ? (
-          <Text style={[Type.caption, { color: t.textTertiary }]}>· 이 공고와 매물·금액은 화면 확인용 샘플이에요.</Text>
-        ) : null}
-      </View>
+    <View style={[styles.disclaimer, { backgroundColor: t.subtle }]}>
+      <Text style={[Type.caption, { color: t.textTertiary }]}>
+        · 세부 신청자격·선정기준·제출 서류는 공고 원문이 우선이에요.
+      </Text>
+      <Text style={[Type.caption, { color: t.textTertiary }]}>
+        · 이 앱은 입주자를 선정하는 기관이 아니며, 당첨 여부에 대해 책임지지 않아요.
+      </Text>
+      {isSampleNotice(notice) ? (
+        <Text style={[Type.caption, { color: t.textTertiary }]}>· 이 공고와 매물·금액은 화면 확인용 샘플이에요.</Text>
+      ) : null}
     </View>
   );
 }
@@ -729,7 +727,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     height: 32,
   },
-  mine: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  mine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    alignSelf: 'flex-start',
+    paddingHorizontal: 10,
+    height: 30,
+    borderRadius: Radius.pill,
+  },
   h: {
     flexDirection: 'row',
     alignItems: 'flex-end',

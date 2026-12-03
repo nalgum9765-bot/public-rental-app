@@ -51,6 +51,10 @@ npx expo start      # QR 코드를 휴대폰의 Expo Go 앱으로 스캔
 - 조감도가 없으면 **카카오 로드뷰**: 공고 제목의 단지 이름(예: '구미황상3')으로 `/api/place`(카카오 장소 검색, 7일 캐시)가 위치를 찾고, `/api/roadview`가 로드뷰 페이지를 만들어 상세 화면 위쪽에 띄워요. 로드뷰가 없는 곳은 지도+핀. 위치는 '추정 위치'로 표시.
 - 카카오 키: Expo 환경변수 `KAKAO_REST_API_KEY`(Sensitive, 서버 전용), `EXPO_PUBLIC_KAKAO_JS_KEY`(Plain text, 도메인 public-rental-app.expo.app 등록). ⚠️ Expo Hosting은 **Secret 변수를 서버에 전달하지 않아요** — 서버용 키는 Sensitive로.
 
+**공고 상세 정보** (`/api/notice-detail`, CDN 6시간 캐시): LH 청약플러스 공고 페이지에서 접수기간·서류접수·당첨자 발표·계약 일정과 단지(이름·주소·세대수·난방·입주예정월)·주택형 표(전용면적·공급 세대·보증금/월세)를 읽어요 (`src/lib/lh-detail.ts`, 2026-12-03 실제 페이지 4개로 확인, 테스트 `tests/lh-detail.test.ts`). 단지 주소는 카카오 주소 검색으로 좌표를 찾아 로드뷰·지도에 써요. 매입임대는 단지 대신 주택 목록 구조라 아직 읽지 않아요.
+
+**미리보기 배포** (기존 사이트는 그대로): `EXPO_PUBLIC_API_BASE_URL= npx expo export -p web && npx eas-cli@latest deploy --environment production --alias preview` → https://public-rental-app--preview.expo.app
+
 **다시 배포하기** (코드를 고친 뒤)
 ```bash
 npx expo export -p web

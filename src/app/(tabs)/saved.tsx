@@ -93,11 +93,13 @@ export default function SavedScreen() {
         </View>
       }
       ListEmptyComponent={
-        <EmptyState
-          mascot="love"
-          title="아직 저장한 공고가 없어요"
-          description={'마음에 드는 공고의 ♡를 누르면\n여기 모이고 마감 전날 알려드려요'}
-        />
+        <View style={{ paddingTop: 80 }}>
+          <EmptyState
+            mascot="love"
+            title="아직 저장한 공고가 없어요"
+            description={'마음에 드는 공고의 ♡를 누르면\n여기 모이고 마감 전날 알려드려요'}
+          />
+        </View>
       }
     />
   );

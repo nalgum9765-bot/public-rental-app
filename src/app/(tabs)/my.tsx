@@ -64,12 +64,18 @@ export default function MyScreen() {
       <ListRow
         compact
         icon="train"
-        title="출퇴근 기준 장소"
-        description={place ? `${place.name} · ${place.area}` : '정하면 매물마다 걸리는 시간을 보여드려요'}
+        title="출퇴근 위치 등록"
+        description={place ? `${place.name} · ${place.area}` : '집·회사·학교를 등록하면 매물까지 걸리는 시간을 보여드려요'}
         onPress={() => router.push('/place')}
       />
       <ListRow compact icon="calculator" title="보증금↔월세 계산기" onPress={() => router.push('/calc')} />
-      <ListRow compact icon="book" title="용어 풀이" onPress={() => router.push('/glossary')} />
+      <ListRow
+        compact
+        icon="help-circle"
+        title="자주 묻는 질문"
+        description="신청 자격·서류·당첨 후 과정, 용어 풀이"
+        onPress={() => router.push('/faq')}
+      />
     </ScrollView>
   );
 }

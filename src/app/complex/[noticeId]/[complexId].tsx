@@ -110,8 +110,8 @@ export default function ComplexScreen() {
                 u.type,
                 { text: area(u.exclusive), sub: `(${area(supplyArea(u))})` },
                 `${u.supplyUnits}`,
-                man(u.deposit),
-                u.rent ? `${u.rent}만` : '-',
+                u.priceUnknown ? '공고문 확인' : man(u.deposit),
+                u.priceUnknown ? '-' : u.rent ? `${u.rent}만` : '-',
               ])}
             />
             <Text style={[Type.caption, styles.note, { color: t.textTertiary }]}>
@@ -119,7 +119,7 @@ export default function ComplexScreen() {
             </Text>
             <Pressable
               onPress={() =>
-                router.push({ pathname: '/calc', params: { deposit: String(unit.deposit), rent: String(unit.rent) } })
+                router.push({ pathname: '/calc', params: unit.priceUnknown ? {} : { deposit: String(unit.deposit), rent: String(unit.rent) } })
               }
               style={[styles.calcBtn, { borderColor: t.border }]}
               accessibilityRole="button">
@@ -145,7 +145,7 @@ export default function ComplexScreen() {
             <View style={{ height: Spacing.sm }} />
             <Table
               head={['임대보증금', '월임대료', '전환보증금']}
-              rows={[[`${man(unit.deposit)}원`, unit.rent ? `${unit.rent}만원` : '-', '공고문 확인']]}
+              rows={[[unit.priceUnknown ? '공고문 확인' : `${man(unit.deposit)}원`, unit.priceUnknown ? '공고문 확인' : unit.rent ? `${unit.rent}만원` : '-', '공고문 확인']]}
             />
             <View style={[styles.plan, { backgroundColor: t.subtle, borderColor: t.border }]}>
               <Ionicons name="grid-outline" size={22} color={t.textTertiary} />

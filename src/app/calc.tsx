@@ -11,7 +11,9 @@ import { useTheme } from '@/hooks/use-theme';
 const num = (s: string) => Number(s.replace(/[^\d.]/g, '')) || 0;
 const man = (v: number) => {
   const r = Math.round(v);
-  return r >= 10000 ? `${Math.floor(r / 10000)}억 ${r % 10000 ? `${(r % 10000).toLocaleString()}만` : ''}`.trim() : `${r.toLocaleString()}만`;
+  return r >= 10000
+    ? `${Math.floor(r / 10000)}억 ${r % 10000 ? `${(r % 10000).toLocaleString()}만` : ''}`.trim()
+    : `${r.toLocaleString()}만`;
 };
 const QUICK = [500, 1000, 2000, 3000];
 
@@ -78,6 +80,23 @@ export default function CalcScreen() {
         style={{ backgroundColor: t.background }}
         contentContainerStyle={{ padding: Spacing.page, gap: Spacing.lg, paddingBottom: insets.bottom + Spacing.xxl }}
         keyboardShouldPersistTaps="handled">
+        <View style={[styles.notice, { backgroundColor: t.fill }]}>
+          <Text style={[Type.bodyStrong, { color: t.text }]}>먼저 공고문의 전환이율을 넣어 주세요</Text>
+          <Text style={[Type.caption, { color: t.textSecondary }]}>
+            아래 값은 예시예요. 공고문의 &apos;임대보증금 상호전환&apos; 항목에 적힌 비율과 한도로 바꿔 넣으세요. 실제
+            금액은 천 원 단위 반올림 등으로 조금 다를 수 있어요.
+          </Text>
+        </View>
+        <View style={{ gap: Spacing.sm }}>
+          <View style={styles.fieldLabel}>
+            <Text style={[Type.bodyStrong, { color: t.text }]}>전환이율 (연)</Text>
+            <TermInfo term="상호전환" />
+          </View>
+          <View style={styles.two}>
+            {Field({ label: '보증금 올릴 때', value: rateUp, onChange: setRateUp, unit: '%' })}
+            {Field({ label: '보증금 내릴 때', value: rateDown, onChange: setRateDown, unit: '%' })}
+          </View>
+        </View>
         <Text style={[Type.caption, { color: t.textSecondary }]}>
           공고에 적힌 기본 보증금·월세를 넣고, 보증금을 얼마나 바꿀지 정해 보세요.
         </Text>
@@ -125,21 +144,6 @@ export default function CalcScreen() {
             </Text>
           ) : null}
         </View>
-
-        <View style={{ gap: Spacing.sm }}>
-          <View style={styles.fieldLabel}>
-            <Text style={[Type.bodyStrong, { color: t.text }]}>전환이율 (연)</Text>
-            <TermInfo term="상호전환" />
-          </View>
-          <View style={styles.two}>
-            {Field({ label: '보증금 올릴 때', value: rateUp, onChange: setRateUp, unit: '%' })}
-            {Field({ label: '보증금 내릴 때', value: rateDown, onChange: setRateDown, unit: '%' })}
-          </View>
-        </View>
-        <Text style={[Type.caption, { color: t.textTertiary }]}>
-          · 전환이율은 예시값이에요. 공고문의 &apos;임대보증금 상호전환&apos; 항목에 적힌 비율과 한도로 바꿔 넣으세요.{'\n'}·
-          실제 금액은 천 원 단위 반올림 등으로 조금 다를 수 있어요.
-        </Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -161,5 +165,6 @@ const styles = StyleSheet.create({
   quick: { flexDirection: 'row', gap: 6, marginTop: -Spacing.sm },
   quickBtn: { flex: 1, height: 32, borderRadius: Radius.sm, alignItems: 'center', justifyContent: 'center' },
   result: { padding: Spacing.lg, borderRadius: Radius.lg, gap: 6 },
+  notice: { padding: Spacing.md, borderRadius: Radius.md, gap: 4 },
   big: { fontFamily: Font.bold, fontSize: 19, lineHeight: 27, letterSpacing: -0.5 },
 });

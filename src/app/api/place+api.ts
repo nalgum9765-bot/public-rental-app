@@ -22,10 +22,25 @@ export async function GET(request: Request) {
     return Response.json({ error: 'KAKAO_REST_API_KEY 형식이 이상해요 (영문·숫자 32자여야 해요)' }, { status: 503 });
   }
   const p = new URL(request.url).searchParams;
-  const q = (p.get('q') ?? '').slice(0, 40).trim();
+  const mode = p.get('mode') === 'address' ? 'address' : 'keyword';
+  const q = (p.get('q') ?? '').slice(0, mode === 'address' ? 120 : 40).trim();
   const region = (p.get('region') ?? '').slice(0, 10).trim();
   if (q.length < 2) return Response.json({ error: 'q 가 필요합니다' }, { status: 400 });
 
+  if (mode === 'address') {
+    // '경상북도 구미시 검성로 115(황상동,…)' → 괄호 앞까지로 주소 검색
+    const addr = q.replace(/\(.*$/, '').trim();
+    const r = await fetch(`https://dapi.kakao.com/v2/local/search/address.json?query=${encodeURIComponent(addr)}`, {
+      headers: { Authorization: `KakaoAK ${key}` },
+    });
+    const doc = r.ok ? ((await r.json()) as { documents?: { x: string; y: string; address_name: string }[] }).documents?.[0] : undefined;
+    if (doc) {
+      return Response.json(
+        { latitude: Number(doc.y), longitude: Number(doc.x), name: q.match(/\(([^)]*)\)/)?.[1]?.split(',').pop() ?? '', address: addr },
+        { headers: headers(WEEK) },
+      );
+    }
+  }
   const query = region && region !== '기타' ? `${region} ${q}` : q;
   const res = await fetch(`https://dapi.kakao.com/v2/local/search/keyword.json?size=15&query=${encodeURIComponent(query)}`, {
     headers: { Authorization: `KakaoAK ${key}` },

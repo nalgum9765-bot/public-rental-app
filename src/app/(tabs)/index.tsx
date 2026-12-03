@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, type Href } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,7 +19,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { daysUntil, noticeStatus } from '@/lib/date';
 import { sortNotices } from '@/lib/notice-sort';
 
-const LIMIT = 8; // 홈 목록에 보여줄 개수 (나머지는 공고 탭)
+const LIMIT = 5; // 홈은 요약만 (전체 목록·검색은 공고 탭)
 
 type Filter = 'new' | 'upcoming' | 'mine' | 'saved';
 const FILTERS: { key: Filter; label: string }[] = [
@@ -41,7 +41,10 @@ export default function HomeScreen() {
   const { region, setRegion } = useRegion();
   const { profile, eligibleTypes } = useProfile();
   const { saved } = useFavorites();
-  const [filter, setFilter] = useState<Filter>('new');
+  // 자격진단 결과에서 '나에게 맞는 공고 보러 가기'로 들어오면 filter=mine
+  const params = useLocalSearchParams<{ filter?: Filter }>();
+  const [picked, setFilter] = useState<Filter | null>(null);
+  const filter: Filter = picked ?? (params.filter && FILTERS.some((f) => f.key === params.filter) ? params.filter : 'new');
   const [sheetOpen, setSheetOpen] = useState(false);
   const regionName = region ?? '전국';
 
@@ -99,11 +102,13 @@ export default function HomeScreen() {
         <View style={styles.hero}>
           <Pressable
             onPress={() => setSheetOpen(true)}
-            style={styles.region}
+            style={[styles.region, { backgroundColor: t.fill }]}
             accessibilityRole="button"
             accessibilityLabel={`지역 선택, 현재 ${regionName}`}>
-            <Text style={[Type.bodyStrong, { color: t.textSecondary }]}>{regionName}</Text>
-            <Ionicons name="chevron-down" size={14} color={t.textSecondary} />
+            <LineIcon name="map" size={16} />
+            <Text style={[Type.bodyStrong, { color: t.text }]}>{regionName}</Text>
+            <Text style={[Type.caption, { color: t.textTertiary }]}>지역 바꾸기</Text>
+            <Ionicons name="chevron-down" size={13} color={t.textTertiary} />
           </Pressable>
           <Text style={[styles.headline, { color: t.text }]}>
             {headline.a}
@@ -245,8 +250,17 @@ const styles = StyleSheet.create({
   brand: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   iconBtn: { width: 40, height: 40, alignItems: 'flex-end', justifyContent: 'center' },
   hero: { paddingHorizontal: Spacing.page, paddingTop: Spacing.md, gap: 2 },
-  region: { flexDirection: 'row', alignItems: 'center', gap: 3, alignSelf: 'flex-start', paddingVertical: 2 },
-  headline: { fontFamily: Font.bold, fontSize: 22, lineHeight: 31, letterSpacing: -0.6 },
+  region: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    alignSelf: 'flex-start',
+    paddingHorizontal: 12,
+    height: 34,
+    borderRadius: Radius.pill,
+    marginBottom: Spacing.sm,
+  },
+  headline: { fontFamily: Font.bold, fontSize: 26, lineHeight: 35, letterSpacing: -0.8 },
   search: {
     flexDirection: 'row',
     alignItems: 'center',

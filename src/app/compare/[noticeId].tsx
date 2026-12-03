@@ -35,11 +35,11 @@ const GROUPS: { title: string; rows: Row[] }[] = [
   {
     title: '비용',
     rows: [
-      { label: '임대보증금', term: '임대보증금', value: (l) => `${man(l.unit.deposit)}원`, score: (l) => l.unit.deposit, better: 'low' },
+      { label: '임대보증금', term: '임대보증금', value: (l) => (l.unit.priceUnknown ? '공고문 확인' : `${man(l.unit.deposit)}원`), score: (l) => (l.unit.priceUnknown ? undefined : l.unit.deposit), better: 'low' },
       {
         label: '월 임대료',
-        value: (l) => (l.unit.rent ? `${l.unit.rent}만원` : '없음'),
-        score: (l) => l.unit.rent,
+        value: (l) => (l.unit.priceUnknown ? '공고문 확인' : l.unit.rent ? `${l.unit.rent}만원` : '없음'),
+        score: (l) => (l.unit.priceUnknown ? undefined : l.unit.rent),
         better: 'low',
       },
     ],

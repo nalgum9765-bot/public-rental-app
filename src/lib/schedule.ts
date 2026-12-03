@@ -19,8 +19,8 @@ export type ScheduleEvent = {
 export function noticeSchedule(n: Notice): ScheduleEvent[] {
   const list: ScheduleEvent[] = [
     { key: 'announce', label: '공고일', date: n.announceDate, remindable: false, remindText: '' },
-    // 실제 API 공고는 접수 시작일이 정확하지 않을 수 있어 샘플에서만 표시
-    ...(isSampleNotice(n)
+    // 목록 API만 있는 실제 공고는 시작일을 몰라서 빼고, 공고 페이지에서 시작일을 받으면 표시
+    ...(isSampleNotice(n) || (n.lhRef && n.applyStart !== n.announceDate)
       ? [{ key: 'applyStart', label: '접수 시작', date: n.applyStart, remindable: true, remindText: '오늘 접수가 시작돼요' } as const]
       : []),
     { key: 'applyEnd', label: '접수 마감', date: n.applyEnd, remindable: true, remindText: '오늘 접수가 마감돼요' },

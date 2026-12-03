@@ -47,3 +47,32 @@ export function useNoticePlaces(notices: Notice[]): Record<string, Coords> {
   }
   return out;
 }
+
+const complexCache = new Map<string, Coords | null>();
+
+/** 실제 공고 단지들의 주소 → 좌표 (지도·로드뷰용). 좌표를 채운 단지 목록을 돌려줘요 */
+export function useComplexCoords<T extends { id: string; address: string; latitude?: number; longitude?: number }>(
+  complexes: T[] | undefined,
+): T[] | undefined {
+  const [, bump] = useState(0);
+  const todo = (complexes ?? []).filter((c) => c.latitude === undefined && c.address && !complexCache.has(c.id));
+  const key = todo.map((c) => c.id).join(',');
+  useEffect(() => {
+    if (!key) return;
+    let alive = true;
+    Promise.all(
+      todo.map(async (c) => {
+        const p = await fetchNoticePlace(c.address, '', 'address');
+        complexCache.set(c.id, p ? { latitude: p.latitude, longitude: p.longitude } : null);
+      }),
+    ).then(() => alive && bump((x) => x + 1));
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return complexes?.map((c) => {
+    const p = complexCache.get(c.id);
+    return p && c.latitude === undefined ? { ...c, ...p } : c;
+  });
+}

@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -19,6 +20,7 @@ import { Divider, PrimaryButton, Segmented, SectionTitle } from '@/components/ui
 import { Font, Radius, Spacing, Type } from '@/constants/theme';
 import { useNotices } from '@/context/notices';
 import { useProfile } from '@/context/profile';
+import { useRegion } from '@/context/region';
 import { useToast } from '@/context/toast';
 import { useTheme } from '@/hooks/use-theme';
 import { noticeStatus } from '@/lib/date';
@@ -114,11 +116,15 @@ function CheckForm({ initial }: { initial: Profile | null }) {
     isRecipient: form.isRecipient,
   };
 
+  const { region } = useRegion();
   const matching = useMemo(() => {
     if (!results) return [];
     const ok = new Set(results.filter((r) => r.verdict !== 'ineligible').map((r) => r.type));
-    return notices.filter((n) => ok.has(n.type) && noticeStatus(n) !== 'closed');
-  }, [results, notices]);
+    // 홈과 같은 기준: 선택한 지역 + 마감 안 된 공고
+    return notices.filter(
+      (n) => ok.has(n.type) && noticeStatus(n) !== 'closed' && (!region || n.region === region),
+    );
+  }, [results, notices, region]);
 
   const okCount = results?.filter((r) => r.verdict === 'eligible').length ?? 0;
   const maybeCount = results?.filter((r) => r.verdict === 'maybe').length ?? 0;
@@ -168,9 +174,25 @@ function CheckForm({ initial }: { initial: Profile | null }) {
       </View>
 
       <View style={[styles.toggles, { borderColor: t.border }]}>
-        <Toggle label="무주택 세대구성원이에요" value={form.homeless} onChange={(v) => set('homeless', v)} />
-        <Toggle label="대학생(재학·입학예정)이에요" value={form.isStudent} onChange={(v) => set('isStudent', v)} />
-        <Toggle label="생계·의료급여 수급자예요" value={form.isRecipient} onChange={(v) => set('isRecipient', v)} />
+        <Toggle
+          label="무주택 세대구성원이에요"
+          desc="주민등록등본에 함께 오른 가족 모두 집이 없어요"
+          value={form.homeless}
+          onChange={(v) => set('homeless', v)}
+        />
+        <Toggle
+          label="대학생이에요"
+          desc="재학 중이거나 입학·복학 예정이에요"
+          value={form.isStudent}
+          onChange={(v) => set('isStudent', v)}
+        />
+        <Toggle
+          label="생계·의료급여 수급자예요"
+          desc="기초생활보장 생계급여 또는 의료급여를 받아요"
+          value={form.isRecipient}
+          onChange={(v) => set('isRecipient', v)}
+          last
+        />
       </View>
 
       <View style={{ paddingHorizontal: Spacing.page - 4, paddingVertical: Spacing.md }}>
@@ -203,13 +225,32 @@ function CheckForm({ initial }: { initial: Profile | null }) {
                 {maybeCount}개 유형은 추가 자격 확인이 필요해요
               </Text>
             ) : null}
+            {okCount || maybeCount ? (
+              <PrimaryButton
+                label={matching.length ? `${region ?? '전국'} 나에게 맞는 공고 ${matching.length}건 보기` : '홈으로 가기'}
+                onPress={() => router.navigate({ pathname: '/', params: { filter: 'mine' } })}
+                style={{ marginTop: Spacing.md }}
+              />
+            ) : (
+              <PrimaryButton
+                label="홈으로 가기"
+                variant="gray"
+                onPress={() => router.navigate('/')}
+                style={{ marginTop: Spacing.md }}
+              />
+            )}
           </View>
 
           {results.map((r, i) => {
+            const firstBad = r.verdict === 'ineligible' && (i === 0 || results[i - 1].verdict !== 'ineligible');
             const fg = r.verdict === 'eligible' ? t.primary : r.verdict === 'maybe' ? t.upcoming : t.textTertiary;
             return (
               <View key={r.type}>
-                {i > 0 ? <View style={[styles.hair, { backgroundColor: t.border }]} /> : null}
+                {firstBad ? (
+                  <Text style={[Type.heading, styles.groupTitle, { color: t.text }]}>이런 유형은 이래서 어려워요</Text>
+                ) : i > 0 ? (
+                  <View style={[styles.hair, { backgroundColor: t.border }]} />
+                ) : null}
                 <View style={styles.result}>
                   <View style={styles.resultTop}>
                     <Text style={[Type.subheading, { color: t.text }]}>
@@ -241,8 +282,8 @@ function CheckForm({ initial }: { initial: Profile | null }) {
 
           <View style={styles.disclaimer}>
             <Text style={[Type.caption, { color: t.textTertiary }]}>
-              간이 진단이에요. 기준값은 {CRITERIA.label}(도시근로자 월평균소득·기준 중위소득·자산 기준)이고, 실제 자격은 공고문과 LH·SH 청약센터에서 꼭 확인하세요.
-              전세임대·장기전세는 아직 진단하지 않아요.
+              간이 진단이에요. 기준값은 {CRITERIA.label}(도시근로자 월평균소득·기준 중위소득·자산 기준)이고, 실제 자격은
+              공고문과 LH·SH 청약센터에서 꼭 확인하세요. 전세임대·장기전세는 아직 진단하지 않아요.
             </Text>
             <Pressable
               hitSlop={8}
@@ -261,7 +302,7 @@ function CheckForm({ initial }: { initial: Profile | null }) {
           {matching.length > 0 ? (
             <>
               <Divider />
-              <SectionTitle>{`나에게 맞는 공고 ${matching.length}건`}</SectionTitle>
+              <SectionTitle>{`${region ?? '전국'} 나에게 맞는 공고 ${matching.length}건`}</SectionTitle>
               {matching.map((n) => (
                 <NoticeCard key={n.id} notice={n} />
               ))}
@@ -324,11 +365,13 @@ function StepButton({ icon, onPress }: { icon: 'add' | 'remove'; onPress: () => 
 
 function Toggle({
   label,
+  desc,
   value,
   onChange,
   last,
 }: {
   label: string;
+  desc?: string;
   value: boolean;
   onChange: (v: boolean) => void;
   last?: boolean;
@@ -337,12 +380,18 @@ function Toggle({
   return (
     <View
       style={[styles.toggle, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.border }]}>
-      <Text style={[Type.body, { color: t.text }]}>{label}</Text>
+      <View style={{ flex: 1, gap: 3 }}>
+        <Text style={[Type.subheading, { color: t.text }]}>{label}</Text>
+        {desc ? <Text style={[Type.caption, { color: t.textTertiary }]}>{desc}</Text> : null}
+      </View>
       <Switch
         value={value}
         onValueChange={onChange}
-        trackColor={{ true: t.brand, false: t.border }}
+        trackColor={{ true: t.text, false: t.border }}
         thumbColor="#FFFFFF"
+        // 웹: 켜졌을 때 손잡이 기본색(초록)을 흰색으로
+        {...({ activeThumbColor: '#FFFFFF' } as object)}
+        accessibilityLabel={label}
       />
     </View>
   );
@@ -380,10 +429,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 4,
+    gap: Spacing.md,
+    paddingVertical: 14,
   },
   resultHead: { gap: 6, paddingHorizontal: Spacing.page, paddingTop: Spacing.xxl, paddingBottom: Spacing.lg },
-  resultEmoji: { fontSize: 30, marginBottom: 2 },
+  groupTitle: { paddingHorizontal: Spacing.page, paddingTop: Spacing.xl },
   hair: { height: StyleSheet.hairlineWidth, marginHorizontal: Spacing.page },
   result: { gap: 5, paddingHorizontal: Spacing.page, paddingVertical: Spacing.lg },
   resultTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 },

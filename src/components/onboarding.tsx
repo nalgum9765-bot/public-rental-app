@@ -8,6 +8,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Mascot, type MascotPose } from '@/components/mascot';
 import { PrimaryButton } from '@/components/ui';
 import { Font, Radius, Spacing, Type } from '@/constants/theme';
+import { useRegion } from '@/context/region';
+import { REGIONS } from '@/data/notices';
 import { useTheme } from '@/hooks/use-theme';
 
 const KEY = 'onboarded:v1';
@@ -40,6 +42,7 @@ export function Onboarding() {
   const insets = useSafeAreaInsets();
   const [visible, setVisible] = useState(false);
   const [i, setI] = useState(0);
+  const { region, setRegion } = useRegion();
 
   useEffect(() => {
     AsyncStorage.getItem(KEY)
@@ -52,15 +55,17 @@ export function Onboarding() {
     setVisible(false);
     then?.();
   };
-  const s = SLIDES[i];
-  const last = i === SLIDES.length - 1;
+  // 마지막 장: 볼 지역 고르기 (홈·공고·지도에 같이 적용되고 기기에 기억돼요)
+  const regionStep = i === SLIDES.length;
+  const s = SLIDES[Math.min(i, SLIDES.length - 1)];
+  const last = regionStep;
 
   return (
     <Modal visible={visible} animationType="fade" onRequestClose={() => done()}>
       <View style={[styles.wrap, { backgroundColor: t.background, paddingTop: insets.top + Spacing.md }]}>
         <View style={styles.top}>
           <View style={styles.dots}>
-            {SLIDES.map((_, k) => (
+            {[...SLIDES, null].map((_, k) => (
               <View
                 key={k}
                 style={[styles.dot, { backgroundColor: k === i ? t.text : t.border, width: k === i ? 18 : 6 }]}
@@ -74,26 +79,52 @@ export function Onboarding() {
           )}
         </View>
 
-        <View style={styles.body}>
-          <Mascot pose={s.pose} width={190} style={styles.mascot} />
-          <Text style={[styles.title, { color: t.text }]}>{s.title}</Text>
-          <Text style={[Type.body, { color: t.textSecondary }]}>{s.body}</Text>
-          <View style={[styles.points, { backgroundColor: t.subtle }]}>
-            {s.points.map((p) => (
-              <View key={p} style={styles.point}>
-                <Ionicons name="checkmark-circle" size={16} color={t.open} />
-                <Text style={[Type.bodyStrong, { color: t.text }]}>{p}</Text>
-              </View>
-            ))}
+        {regionStep ? (
+          <View style={styles.body}>
+            <Mascot pose="search" width={170} style={styles.mascot} />
+            <Text style={[styles.title, { color: t.text }]}>{'어느 지역 공고를\n먼저 볼까요?'}</Text>
+            <Text style={[Type.body, { color: t.textSecondary }]}>나중에 홈 위쪽에서 언제든 바꿀 수 있어요.</Text>
+            <View style={styles.regions}>
+              {[null, ...REGIONS].map((r) => {
+                const on = r === region;
+                return (
+                  <Pressable
+                    key={r ?? 'all'}
+                    onPress={() => setRegion(r)}
+                    style={[styles.regionChip, { backgroundColor: on ? t.text : t.fill }]}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}>
+                    <Text style={[Type.bodyStrong, { color: on ? t.background : t.textSecondary }]}>{r ?? '전국'}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
-        </View>
+        ) : (
+          <View style={styles.body}>
+            <Mascot pose={s.pose} width={190} style={styles.mascot} />
+            <Text style={[styles.title, { color: t.text }]}>{s.title}</Text>
+            <Text style={[Type.body, { color: t.textSecondary }]}>{s.body}</Text>
+            <View style={[styles.points, { backgroundColor: t.subtle }]}>
+              {s.points.map((p) => (
+                <View key={p} style={styles.point}>
+                  <Ionicons name="checkmark-circle" size={16} color={t.open} />
+                  <Text style={[Type.bodyStrong, { color: t.text }]}>{p}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
 
         <View style={[styles.bottom, { paddingBottom: insets.bottom + Spacing.md }]}>
           {last ? (
             <>
-              <PrimaryButton label="자격진단부터 해볼게요" onPress={() => done(() => router.push('/check'))} />
-              <Pressable onPress={() => done()} style={styles.later} accessibilityRole="button">
-                <Text style={[Type.bodyStrong, { color: t.textSecondary }]}>공고부터 볼게요</Text>
+              <PrimaryButton label={`${region ?? '전국'} 공고 보러 가기`} onPress={() => done()} />
+              <Pressable
+                onPress={() => done(() => router.push('/check'))}
+                style={styles.later}
+                accessibilityRole="button">
+                <Text style={[Type.bodyStrong, { color: t.textSecondary }]}>자격진단부터 할게요</Text>
               </Pressable>
             </>
           ) : (
@@ -117,4 +148,6 @@ const styles = StyleSheet.create({
   point: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   bottom: { gap: Spacing.xs },
   later: { height: 44, alignItems: 'center', justifyContent: 'center' },
+  regions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  regionChip: { paddingHorizontal: 14, height: 40, borderRadius: Radius.pill, justifyContent: 'center' },
 });

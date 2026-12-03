@@ -44,23 +44,39 @@ export function ListingRow({
       accessibilityLabel={`${complex.name} ${unit.type} 단지 정보 보기`}>
       <View style={[styles.inner, { borderBottomColor: t.border }]}>
         <View style={styles.body}>
-          <Text style={[styles.price, { color: t.text }]}>
-            {unit.rent ? '보증금/월세 ' : '전세 '}
-            {priceShort(unit)}
-            <Text style={[Type.caption, { color: t.textTertiary }]}> 만원</Text>
-          </Text>
-          <Text style={[Type.caption, { color: t.textSecondary }]} numberOfLines={1}>
-            <Text style={[Type.captionStrong, { color: t.text }]}>{unit.type}</Text> · {complex.kind} · 전용{' '}
-            {toPyeong(unit.exclusive)}평 · 모집 {unit.supplyUnits}호
-            {minutes !== undefined ? <Text style={{ color: t.primary }}> · 🚇{minutes}분</Text> : null}
-          </Text>
+          {unit.priceUnknown ? (
+            // 실제 공고처럼 금액이 없으면 주택형을 크게, 임대료는 '공고문 확인'으로 작게
+            <>
+              <Text style={[styles.price, { color: t.text }]} numberOfLines={1}>
+                {unit.type}
+                <Text style={[Type.caption, { color: t.textTertiary }]}> · 전용 {toPyeong(unit.exclusive)}평</Text>
+              </Text>
+              <Text style={[Type.caption, { color: t.textSecondary }]} numberOfLines={1}>
+                {complex.name} · 모집 {unit.supplyUnits}호 · 임대료는 공고문 확인
+                {minutes !== undefined ? <Text style={{ color: t.primary }}> · 🚇{minutes}분</Text> : null}
+              </Text>
+            </>
+          ) : (
+            <>
+              <Text style={[styles.price, { color: t.text }]}>
+                {unit.rent ? '보증금/월세 ' : '전세 '}
+                {priceShort(unit)}
+                <Text style={[Type.caption, { color: t.textTertiary }]}> 만원</Text>
+              </Text>
+              <Text style={[Type.caption, { color: t.textSecondary }]} numberOfLines={1}>
+                <Text style={[Type.captionStrong, { color: t.text }]}>{unit.type}</Text> · {complex.kind} · 전용{' '}
+                {toPyeong(unit.exclusive)}평 · 모집 {unit.supplyUnits}호
+                {minutes !== undefined ? <Text style={{ color: t.primary }}> · 🚇{minutes}분</Text> : null}
+              </Text>
+            </>
+          )}
           <View style={styles.tags}>
             <View style={[styles.tag, { backgroundColor: t.fill }]}>
               <Text style={[Type.tiny, { color: statusColor }]}>{STATUS_LABEL[status]}</Text>
             </View>
             <Text style={[Type.caption, { color: t.textTertiary }]} numberOfLines={1}>
               📍지도 {pin} · {complex.district}
-              {complex.completed ? ` · ${complex.completed.slice(0, 4)}년 준공` : ''}
+              {complex.completed ? ` · ${complex.completed.slice(0, 4)}년 입주` : ''}
             </Text>
           </View>
         </View>

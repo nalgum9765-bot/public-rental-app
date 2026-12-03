@@ -19,7 +19,7 @@ export function NoticeRow({ notice }: { notice: Notice }) {
   const urgent = status === 'open' && daysUntil(notice.applyEnd) <= 1;
   const badge =
     ago <= 1 && status !== 'closed'
-      ? { text: 'NEW', bg: t.text, fg: t.background }
+      ? { text: 'NEW', bg: t.dangerSoft, fg: t.danger }
       : urgent
         ? { text: label, bg: t.danger, fg: '#FFFFFF' }
         : { text: label, bg: t.fill, fg: status === 'upcoming' ? t.textSecondary : t.text };

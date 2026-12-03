@@ -89,7 +89,8 @@ export default function RootLayout() {
                     <Stack.Screen name="docs/[noticeId]" options={{ title: '신청 서류 체크' }} />
                     <Stack.Screen name="calc" options={{ title: '보증금↔월세 계산기' }} />
                     <Stack.Screen name="glossary" options={{ title: '용어 풀이' }} />
-                    <Stack.Screen name="place" options={{ title: '출퇴근 기준 장소' }} />
+                    <Stack.Screen name="faq" options={{ title: '자주 묻는 질문' }} />
+                    <Stack.Screen name="place" options={{ title: '출퇴근 위치 등록' }} />
                     <Stack.Screen name="applications" options={{ title: '내 신청 기록' }} />
                   </Stack>
                   </MyProvider>

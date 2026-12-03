@@ -15,18 +15,20 @@ import { placeQuery } from '@/lib/place-query';
  * 공고 상세 맨 위 그림: LH 조감도 → (없으면) 카카오 로드뷰 → (위치도 못 찾으면) 건물 그림.
  * 카카오에서 찾은 단지 주소도 아래에 한 줄로 보여줘요.
  */
-export function NoticeHero({ notice }: { notice: Notice }) {
+export function NoticeHero({ notice, address }: { notice: Notice; address?: string }) {
   const t = useTheme();
   const [image, setImage] = useState<'loading' | 'ok' | 'none'>('loading');
   const [place, setPlace] = useState<NoticePlace | null>(null);
 
   useEffect(() => {
     let alive = true;
-    fetchNoticePlace(placeQuery(notice.title), notice.region).then((p) => alive && setPlace(p));
+    // 공고 페이지의 정확한 주소가 있으면 주소로, 없으면 제목의 단지 이름으로 찾아요
+    const req = address ? fetchNoticePlace(address, '', 'address') : fetchNoticePlace(placeQuery(notice.title), notice.region);
+    req.then((p) => alive && setPlace(p));
     return () => {
       alive = false;
     };
-  }, [notice.title, notice.region]);
+  }, [notice.title, notice.region, address]);
 
   const rv = image === 'none' && place ? roadviewUrl(place) : null;
 
@@ -51,7 +53,7 @@ export function NoticeHero({ notice }: { notice: Notice }) {
           <Ionicons name="location-outline" size={13} color={t.textTertiary} />
           <Text style={[Type.caption, { color: t.textSecondary, flex: 1 }]} numberOfLines={1}>
             {place.address} · {place.name}
-            <Text style={{ color: t.textTertiary }}> (추정 위치)</Text>
+            {address ? null : <Text style={{ color: t.textTertiary }}> (추정 위치)</Text>}
           </Text>
         </View>
       ) : null}

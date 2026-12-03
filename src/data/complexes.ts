@@ -16,6 +16,8 @@ export type Unit = {
   supplyUnits: number; // 이번 공고 공급 세대
   deposit: number; // 임대보증금 (만원)
   rent: number; // 월 임대료 (만원)
+  /** 실제 LH 공고처럼 금액이 '공고문 확인'인 경우 (deposit·rent 는 0) */
+  priceUnknown?: boolean;
 };
 
 /** 단지 또는 매입주택 한 곳 */
@@ -32,7 +34,7 @@ export type Complex = {
   buildingForm?: '계단식' | '복도식' | '혼합식';
   elevator?: boolean;
   parking?: number; // 주차 대수
-  heating?: '개별난방' | '지역난방' | '중앙난방';
+  heating?: string;
   units: Unit[];
 };
 
@@ -162,11 +164,14 @@ export function listingsOf(complexes: Complex[]): Listing[] {
   return complexes.flatMap((c, i) => c.units.map((unit) => ({ complex: c, unit, pin: i + 1 })));
 }
 
+/** 금액 정렬용: 금액을 모르는 매물은 맨 뒤로 */
+const priceKey = (l: Listing, k: 'deposit' | 'rent') => (l.unit.priceUnknown ? Infinity : l.unit[k]);
+
 export const SORTS = {
   area: { label: '넓은 평수 순', fn: (a: Listing, b: Listing) => b.unit.exclusive - a.unit.exclusive },
   supply: { label: '모집인원 많은 순', fn: (a: Listing, b: Listing) => b.unit.supplyUnits - a.unit.supplyUnits },
-  deposit: { label: '보증금 낮은 순', fn: (a: Listing, b: Listing) => a.unit.deposit - b.unit.deposit },
-  rent: { label: '월세 낮은 순', fn: (a: Listing, b: Listing) => a.unit.rent - b.unit.rent },
+  deposit: { label: '보증금 낮은 순', fn: (a: Listing, b: Listing) => priceKey(a, 'deposit') - priceKey(b, 'deposit') },
+  rent: { label: '월세 낮은 순', fn: (a: Listing, b: Listing) => priceKey(a, 'rent') - priceKey(b, 'rent') },
   // '준공일 빠른 순' = 신축(최근 준공)부터. 준공 'YYYY-MM' 비교, 준공 정보 없는 집은 맨 뒤
   newest: {
     label: '준공일 빠른 순',
@@ -177,6 +182,7 @@ export type SortKey = keyof typeof SORTS;
 
 /** 보증금/월세 짧게: 2,800/11 */
 export function priceShort(u: Unit): string {
+  if (u.priceUnknown) return '공고문 확인';
   const dep =
     u.deposit >= 10000 ? `${(u.deposit / 10000).toFixed(1).replace(/\.0$/, '')}억` : u.deposit.toLocaleString();
   return u.rent ? `${dep}/${u.rent}` : `${dep}`;
