@@ -41,7 +41,7 @@ export default function RootLayout() {
   // 웹: 화면 이동 때 브라우저 탭 제목이 비워지지 않게 '집줘'로 유지
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
-    const APP = '집줘';
+    const APP = '집줘 – 공공임대 공고 알리미';
     const fix = () => {
       if (!document.title.trim()) document.title = APP;
     };
