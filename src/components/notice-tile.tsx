@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', gap: 4, flexWrap: 'wrap' },
   chip: { paddingHorizontal: 6, height: 20, borderRadius: 5, justifyContent: 'center' },
   thumb: {
-    aspectRatio: 2,
+    aspectRatio: 3 / 2, // LH 조감도(4:3·7:5)가 덜 잘리도록
     borderRadius: Radius.md,
     overflow: 'hidden',
     borderWidth: StyleSheet.hairlineWidth,
