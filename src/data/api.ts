@@ -8,12 +8,17 @@ export type NoticeResult = {
   error?: string;
 };
 
+/** 배포된 공고 API 서버 (EAS Hosting) */
+export const DEFAULT_API_BASE = 'https://public-rental-app.expo.app';
+
 /**
  * 공고 API 서버 주소. 설정 방법은 README '실제 데이터 연동' 참고.
- * - 비어 있으면 샘플 데이터 사용
- * - 웹에서 같은 서버로 배포했다면 '/' 만 넣어도 됨
+ * - 설정하지 않으면 배포된 서버(DEFAULT_API_BASE) 사용
+ * - 'sample' 이면 샘플 데이터만 사용 (화면 개발용)
+ * - 빈 값('')이면 같은 서버의 /api/notices (웹 배포용)
  */
-const API_BASE = process.env.EXPO_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
+const RAW_BASE = process.env.EXPO_PUBLIC_API_BASE_URL ?? DEFAULT_API_BASE;
+const API_BASE = RAW_BASE === 'sample' ? undefined : RAW_BASE.replace(/\/$/, '');
 
 const TIMEOUT_MS = 10000;
 

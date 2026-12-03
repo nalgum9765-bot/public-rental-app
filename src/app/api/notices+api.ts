@@ -51,7 +51,13 @@ export async function GET() {
     return Response.json(
       { notices: parseLhResponse([{ dsList: items }]), fetchedAt: new Date().toISOString() },
       // CDN 에만 캐시 (브라우저 캐시는 새로고침·새 공고 확인을 막으므로 사용하지 않음)
-      { headers: { 'Cache-Control': `public, max-age=0, s-maxage=${CACHE_SECONDS}` } },
+      {
+        headers: {
+          'Cache-Control': `public, max-age=0, s-maxage=${CACHE_SECONDS}`,
+          // 공개 공고 정보라 다른 주소(로컬 개발 웹 등)에서 불러도 되게 허용
+          'Access-Control-Allow-Origin': '*',
+        },
+      },
     );
   } catch (e) {
     return Response.json({ error: 'LH API 호출 실패', detail: String(e) }, { status: 502 });

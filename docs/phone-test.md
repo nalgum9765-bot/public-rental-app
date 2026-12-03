@@ -38,6 +38,10 @@ npx expo start
 
 잠시 뒤 앱이 열려요. PC에서 코드를 고치면 폰 화면도 바로 바뀌어요.
 
+앱은 배포된 서버(https://public-rental-app.expo.app)에서 **실제 LH 공고**를 받아와요. 인증키 같은 설정은 따로 필요 없어요.
+
+> 폰 없이 먼저 보고 싶다면 PC나 폰 브라우저에서 https://public-rental-app.expo.app 를 열어 보세요. 웹 버전이라 지도·알림은 빠져 있어요.
+
 > 같은 와이파이인데도 안 열리면 `npx expo start --tunnel` 로 실행해 보세요.
 
 ## 4. 이것만 확인해 주세요
