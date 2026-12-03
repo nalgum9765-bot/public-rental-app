@@ -29,6 +29,8 @@ npm install
 npx expo start      # QR 코드를 휴대폰의 Expo Go 앱으로 스캔
 ```
 
+자세한 단계(처음 해보는 분용)는 [docs/phone-test.md](docs/phone-test.md)를 보세요.
+
 - 지도(`react-native-maps`)와 알림(`expo-notifications`)은 휴대폰에서 확인하세요. 웹(`npm run web`)에서는 지도 대신 목록이 보이고 알림은 꺼집니다.
 - Android 스토어 빌드 시 Google Maps API 키가 필요합니다 (`app.json` → `android.config.googleMaps.apiKey`).
 
@@ -105,9 +107,17 @@ src/
   context/favorites.tsx   # 관심공고 저장 (AsyncStorage)
 ```
 
+## 출시 준비 문서
+
+- 폰에서 써 보기: [docs/phone-test.md](docs/phone-test.md)
+- 개인정보 처리방침 초안: [docs/privacy-policy.md](docs/privacy-policy.md)
+- 스토어 등록 문구 초안: [docs/store-listing.md](docs/store-listing.md)
+- 스토어 스크린샷(1290×2796): `docs/store-screenshots/`
+- 설치 파일 빌드 설정: `eas.json`
+
 ## 다음 단계
 
 1. **API 키 발급 후 응답 형식 검증** (위 '실제 데이터 연동' 3번)
-2. **자격 기준 갱신** — `src/lib/eligibility.ts`의 `BASE_INCOME_100`, `LIMITS`를 최신 고시 기준으로 업데이트.
+2. **자격 기준 해마다 갱신** — 지금은 2026년 공고 기준(도시근로자 월평균소득·기준 중위소득·자산). 2027년 공고가 나오면 `src/lib/eligibility.ts`의 `BASE_INCOME_100_WON`, `MEDIAN_INCOME_100_WON`, `LIMITS`, `CRITERIA`를 바꾸고 `npm test`로 확인. 영구임대 자산 기준은 아직 미확인.
 3. 출퇴근 시간을 실제 길찾기 API(카카오·네이버 등)로 교체, 서류 목록을 공고문 기준으로 갱신.
 4. SH·GH 공고 추가, 지도용 지오코딩, 서버 푸시 알림, 공고 PDF 요약 등.

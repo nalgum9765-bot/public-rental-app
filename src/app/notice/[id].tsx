@@ -25,7 +25,7 @@ import { displayTitle, isSampleNotice, type Notice } from '@/data/notices';
 import { useTheme } from '@/hooks/use-theme';
 import { daysUntil, formatDate, getStatus } from '@/lib/date';
 import { addToCalendar } from '@/lib/calendar';
-import { eligibilitySummary, incomeTable } from '@/lib/eligibility';
+import { CRITERIA, eligibilitySummary, incomeTable } from '@/lib/eligibility';
 import { isUpcoming, noticeSchedule } from '@/lib/schedule';
 
 const SECTIONS = [
@@ -306,7 +306,7 @@ function ConditionSection({ notice }: { notice: Notice }) {
   const [showIncome, setShowIncome] = useState(false);
   return (
     <View style={{ paddingBottom: Spacing.xl }}>
-      <H title={`${notice.type} 신청 조건`} sub="일반 기준 요약이에요. 공고마다 다를 수 있어요" />
+      <H title={`${notice.type} 신청 조건`} sub={`${CRITERIA.label} 요약이에요. 공고마다 다를 수 있어요`} />
       <View style={styles.pad}>
         <Table
           head={['항목', '기준']}
@@ -338,7 +338,7 @@ function ConditionSection({ notice }: { notice: Notice }) {
               rows={incomeTable().map((r) => [`${r.size}인`, ...r.values.map((v) => v.toLocaleString())])}
             />
             <Text style={[Type.caption, { color: t.textTertiary, marginTop: 6 }]}>
-              월평균소득(만원) 예시 근사치예요. 해당 연도 공고문의 기준표를 꼭 확인하세요.
+              도시근로자 월평균소득(만원) · {CRITERIA.label}. 해당 공고문의 기준표가 우선이에요.
             </Text>
           </>
         ) : null}

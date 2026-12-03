@@ -24,6 +24,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { getStatus } from '@/lib/date';
 import {
   baseIncome,
+  CRITERIA,
   checkEligibility,
   incomeRatio,
   type EligibilityResult,
@@ -240,7 +241,7 @@ function CheckForm({ initial }: { initial: Profile | null }) {
 
           <View style={styles.disclaimer}>
             <Text style={[Type.caption, { color: t.textTertiary }]}>
-              간이 진단이며 기준값은 예시 근사치예요. 실제 자격은 공고문과 LH·SH 청약센터에서 꼭 확인하세요.
+              간이 진단이에요. 기준값은 {CRITERIA.label}(도시근로자 월평균소득·기준 중위소득·자산 기준)이고, 실제 자격은 공고문과 LH·SH 청약센터에서 꼭 확인하세요.
               전세임대·장기전세는 아직 진단하지 않아요.
             </Text>
             <Pressable
