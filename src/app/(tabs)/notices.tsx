@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FilterSheet, type ListFilter } from '@/components/filter-sheet';
 import { NoticeCard } from '@/components/notice-card';
+import { LineIcon } from '@/components/line-icon';
 import { Chip, EmptyState, RowSkeleton } from '@/components/ui';
 import { Radius, Spacing, Type } from '@/constants/theme';
 import { useNotices } from '@/context/notices';
@@ -78,7 +79,16 @@ export default function NoticesTab() {
 
   const header = (
     <View style={{ paddingTop: insets.top + Spacing.sm }}>
-      <Text style={[Type.display, styles.title, { color: t.text }]}>공고</Text>
+      <View style={styles.titleRow}>
+        <Text style={[Type.display, { color: t.text }]}>공고</Text>
+        <Pressable
+          onPress={() => router.push('/map')}
+          style={[styles.mapBtn, { borderColor: t.border }]}
+          accessibilityRole="button">
+          <LineIcon name="map" size={17} />
+          <Text style={[Type.captionStrong, { color: t.text }]}>지도로 보기</Text>
+        </Pressable>
+      </View>
       <View style={[styles.search, { backgroundColor: t.fill }]}>
         <Ionicons name="search" size={17} color={t.textTertiary} />
         <TextInput
@@ -172,7 +182,22 @@ export default function NoticesTab() {
 }
 
 const styles = StyleSheet.create({
-  title: { paddingHorizontal: Spacing.page, marginBottom: Spacing.md },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.page,
+    marginBottom: Spacing.md,
+  },
+  mapBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    height: 34,
+  },
   search: {
     flexDirection: 'row',
     alignItems: 'center',

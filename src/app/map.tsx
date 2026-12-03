@@ -32,7 +32,7 @@ export default function MapScreen() {
       {/* 지역을 바꾸면 그 지역으로 지도를 다시 맞춤 */}
       <NoticeMap key={region ?? 'all'} notices={visible} fit={Boolean(region)} />
 
-      <SafeAreaView edges={['top']} style={styles.overlay} pointerEvents="box-none">
+      <SafeAreaView edges={[]} style={styles.overlay} pointerEvents="box-none">
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
           <Chip
             label={region ?? '전국'}

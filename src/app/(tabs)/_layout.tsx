@@ -1,17 +1,14 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router/js-tabs';
-import type { ComponentProps } from 'react';
 import { type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LineIcon, type LineIconName } from '@/components/line-icon';
 import { Font, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-type IconName = ComponentProps<typeof Ionicons>['name'];
-
-function icon(name: IconName, activeName: IconName) {
-  function TabIcon({ color, focused, size }: { color: ColorValue; focused: boolean; size: number }) {
-    return <Ionicons name={focused ? activeName : name} color={color as string} size={size} />;
+function icon(name: LineIconName) {
+  function TabIcon({ focused, color }: { color: ColorValue; focused: boolean; size: number }) {
+    return <LineIcon name={name} size={25} filled={focused} color={color as string} />;
   }
   return TabIcon;
 }
@@ -41,11 +38,11 @@ export default function TabLayout() {
       }}>
       <Tabs.Screen
         name="index"
-        options={{ title: '홈', tabBarIcon: icon('home-outline', 'home'), headerShown: false }}
+        options={{ title: '홈', tabBarIcon: icon('home'), headerShown: false }}
       />
       <Tabs.Screen
         name="notices"
-        options={{ title: '공고', tabBarIcon: icon('document-text-outline', 'document-text') }}
+        options={{ title: '공고', tabBarIcon: icon('notices') }}
         // 하단 탭으로 들어오면 이전 필터 없이 '전체'부터 (홈의 '전체보기'는 상태를 넘겨서 들어옴)
         listeners={({ navigation }) => ({
           tabPress: (e) => {
@@ -54,8 +51,8 @@ export default function TabLayout() {
           },
         })}
       />
-      <Tabs.Screen name="map" options={{ title: '지도', tabBarIcon: icon('map-outline', 'map'), headerShown: false }} />
-      <Tabs.Screen name="favorites" options={{ title: 'MY', tabBarIcon: icon('person-outline', 'person') }} />
+      <Tabs.Screen name="saved" options={{ title: '관심', tabBarIcon: icon('saved') }} />
+      <Tabs.Screen name="my" options={{ title: 'MY', tabBarIcon: icon('my') }} />
     </Tabs>
   );
 }

@@ -23,6 +23,6 @@ export function NoticeMap({ notices }: { notices: Notice[]; fit?: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingTop: 110, paddingBottom: 24 },
+  content: { paddingTop: 64, paddingBottom: 24 },
   notice: { padding: Spacing.md, borderRadius: 12, marginHorizontal: Spacing.lg, marginBottom: Spacing.sm },
 });
