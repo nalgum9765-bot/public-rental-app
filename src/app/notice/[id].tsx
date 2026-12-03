@@ -9,7 +9,9 @@ import { AnchorTabBar, useAnchors } from '@/components/anchor-tabs';
 import { ChoiceSheet } from '@/components/choice-sheet';
 import { Table, type Cell } from '@/components/data-table';
 import { ListingMap } from '@/components/listing-map';
+import { BuildingArt } from '@/components/building-art';
 import { ListingRow } from '@/components/listing-row';
+import { NoticeImage } from '@/components/notice-image';
 import { TermInfo } from '@/components/term-info';
 import { BottomCTA, Chip, Divider, EmptyState, PrimaryButton, StatusBadge, Tag } from '@/components/ui';
 import { Font, Radius, Spacing, Type } from '@/constants/theme';
@@ -106,6 +108,13 @@ export default function NoticeDetailScreen() {
         {/* 0: 머리 */}
         <View {...headerProps}>
           <View style={styles.head}>
+            {notice.lhRef ? (
+              <View style={[styles.hero, { borderColor: t.border }]}>
+                <NoticeImage notice={notice} credit="full">
+                  <BuildingArt seed={notice.id} type={notice.type} />
+                </NoticeImage>
+              </View>
+            ) : null}
             <View style={styles.headTop}>
               <Text style={[Type.caption, { color: t.textSecondary, flexShrink: 1 }]} numberOfLines={1}>
                 <Text style={[Type.captionStrong, { color: t.text }]}>{notice.rawType ?? notice.type}</Text>
@@ -698,6 +707,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     height: 30,
     borderRadius: Radius.pill,
+  },
+  hero: {
+    aspectRatio: 16 / 9,
+    borderRadius: Radius.md,
+    overflow: 'hidden',
+    borderWidth: StyleSheet.hairlineWidth,
+    marginBottom: Spacing.xs,
   },
   headBtns: { flexDirection: 'row', gap: 6, marginTop: 2 },
   termsScroll: { marginHorizontal: -Spacing.page, marginTop: Spacing.md },

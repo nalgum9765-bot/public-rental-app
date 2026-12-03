@@ -25,6 +25,9 @@ export type LhItem = {
   DTL_URL?: string; // 상세 페이지 URL (PC)
   DTL_URL_MOB?: string; // 상세 페이지 URL (모바일)
   ALL_CNT?: string; // 검색 조건의 전체 건수
+  CCR_CNNT_SYS_DS_CD?: string; // 청약 연계 시스템 구분 (공고 페이지 주소용)
+  UPP_AIS_TP_CD?: string; // 상위 유형 코드
+  AIS_TP_CD?: string; // 유형 코드
 };
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -150,6 +153,9 @@ export function toNotice(item: LhItem): Notice | null {
     applyStart: announce,
     applyEnd: end,
     targets: [],
+    ...(item.CCR_CNNT_SYS_DS_CD && item.UPP_AIS_TP_CD && item.AIS_TP_CD
+      ? { lhRef: { panId: item.PAN_ID, ccr: item.CCR_CNNT_SYS_DS_CD, upp: item.UPP_AIS_TP_CD, ais: item.AIS_TP_CD } }
+      : {}),
     // 앱에서 여므로 모바일 페이지 우선
     url: item.DTL_URL_MOB || item.DTL_URL || 'https://apply.lh.or.kr',
   };

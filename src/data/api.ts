@@ -20,6 +20,18 @@ export const DEFAULT_API_BASE = 'https://public-rental-app.expo.app';
 const RAW_BASE = process.env.EXPO_PUBLIC_API_BASE_URL ?? DEFAULT_API_BASE;
 const API_BASE = RAW_BASE === 'sample' ? undefined : RAW_BASE.replace(/\/$/, '');
 
+/**
+ * LH 공고 대표 이미지 주소 (우리 서버가 LH 청약플러스에서 받아 전달).
+ * 끄려면 SHOW_LH_IMAGES 를 false 로 — 이미지 대신 건물 그림이 나와요.
+ */
+export const SHOW_LH_IMAGES = true;
+
+export function noticeImageUrl(n: Notice): string | null {
+  if (!SHOW_LH_IMAGES || !n.lhRef || API_BASE === undefined) return null;
+  const q = new URLSearchParams({ panId: n.lhRef.panId, ccr: n.lhRef.ccr, upp: n.lhRef.upp, ais: n.lhRef.ais });
+  return `${API_BASE}/api/notice-image?${q}`;
+}
+
 const TIMEOUT_MS = 10000;
 
 export async function fetchNotices(): Promise<NoticeResult> {

@@ -70,6 +70,8 @@ export type Notice = {
   summary?: string;
   /** API 원본의 유형명 (예: '행복주택(신혼희망)') */
   rawType?: string;
+  /** LH 청약플러스 공고 페이지를 찾는 값 (대표 이미지용) */
+  lhRef?: { panId: string; ccr: string; upp: string; ais: string };
   /** 이번 공고의 단지·매입주택 (상세 공고문 정보) */
   complexes?: Complex[];
 };

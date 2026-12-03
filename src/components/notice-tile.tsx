@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BuildingArt } from '@/components/building-art';
+import { NoticeImage } from '@/components/notice-image';
 import { pressScale } from '@/components/ui';
 import { Font, Radius, Type } from '@/constants/theme';
 import { displayTitle, type Notice } from '@/data/notices';
@@ -30,7 +31,9 @@ export function NoticeTile({ notice }: { notice: Notice }) {
       accessibilityRole="button"
       accessibilityLabel={`${displayTitle(notice)}, ${label}`}>
       <View style={[styles.thumb, { borderColor: t.border }]}>
-        <BuildingArt seed={notice.id} type={notice.type} />
+        <NoticeImage notice={notice}>
+          <BuildingArt seed={notice.id} type={notice.type} />
+        </NoticeImage>
         <View style={styles.typeTag}>
           <Text style={[Type.tiny, { color: '#fff' }]}>{notice.type}</Text>
         </View>
