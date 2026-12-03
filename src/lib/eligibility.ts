@@ -276,6 +276,13 @@ export function eligibilitySummary(type: HousingType): [string, string][] {
         ['자산', `${won(LIMITS.assetsGeneral)} 이하`],
         ['자동차', car],
       ];
+    case '공공임대':
+      return [
+        ['대상', '무주택 세대구성원 (10년·50년 공공임대)'],
+        ['소득', '전용면적·공급유형별로 달라요 (공고문 확인)'],
+        ['자산', `${won(LIMITS.assetsGeneral)} 이하`],
+        ['자동차', car],
+      ];
     case '매입임대':
       return [
         ['대상', '청년·신혼부부·수급자 등 (유형별 상이)'],

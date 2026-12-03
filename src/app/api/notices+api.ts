@@ -4,7 +4,7 @@
  * 서버 환경변수 DATA_GO_KR_SERVICE_KEY 가 필요합니다 (.env 또는 EAS Hosting 환경변수).
  * EXPO_PUBLIC_ 접두사를 붙이지 마세요 — 붙이면 앱 번들에 키가 포함됩니다.
  */
-import { buildLhUrl, extractItems, parseLhResponse, totalCount } from '@/lib/lh';
+import { buildLhUrl, extractItems, LH_CATEGORIES, parseLhResponse, totalCount } from '@/lib/lh';
 
 const CACHE_SECONDS = 600;
 const PAGE_SIZE = 100;
@@ -20,24 +20,33 @@ export async function GET() {
     // LH_API_URL: 테스트용 모의 서버 주소 (보통은 비워 둠)
     const endpoint = process.env.LH_API_URL || undefined;
     const items: unknown[] = [];
-    for (let page = 1; page <= MAX_PAGES; page++) {
-      const res = await fetch(buildLhUrl(key, { endpoint, page, size: PAGE_SIZE }));
-      const text = await res.text();
-      if (!res.ok) {
-        if (page > 1) break; // 뒷 페이지 실패는 받은 만큼만 사용
-        return Response.json({ error: `LH API 오류 (HTTP ${res.status})`, detail: text.slice(0, 300) }, { status: 502 });
+    for (const category of LH_CATEGORIES) {
+      const before = items.length;
+      for (let page = 1; page <= MAX_PAGES; page++) {
+        const res = await fetch(buildLhUrl(key, { endpoint, page, size: PAGE_SIZE, category }));
+        const text = await res.text();
+        if (!res.ok) {
+          if (page > 1 || items.length) break; // 뒷 페이지·두 번째 분류 실패는 받은 만큼만 사용
+          return Response.json(
+            { error: `LH API 오류 (HTTP ${res.status})`, detail: text.slice(0, 300) },
+            { status: 502 },
+          );
+        }
+        let body: unknown;
+        try {
+          body = JSON.parse(text);
+        } catch {
+          if (page > 1 || items.length) break;
+          // 키 오류 등은 XML 로 오는 경우가 있음
+          return Response.json(
+            { error: 'LH API 응답이 JSON 이 아닙니다.', detail: text.slice(0, 300) },
+            { status: 502 },
+          );
+        }
+        const pageItems = extractItems(body);
+        items.push(...pageItems);
+        if (pageItems.length < PAGE_SIZE || items.length - before >= totalCount(body)) break;
       }
-      let body: unknown;
-      try {
-        body = JSON.parse(text);
-      } catch {
-        if (page > 1) break;
-        // 키 오류 등은 XML 로 오는 경우가 있음
-        return Response.json({ error: 'LH API 응답이 JSON 이 아닙니다.', detail: text.slice(0, 300) }, { status: 502 });
-      }
-      const pageItems = extractItems(body);
-      items.push(...pageItems);
-      if (pageItems.length < PAGE_SIZE || items.length >= totalCount(body)) break;
     }
     return Response.json(
       { notices: parseLhResponse([{ dsList: items }]), fetchedAt: new Date().toISOString() },

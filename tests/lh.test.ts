@@ -36,7 +36,7 @@ test('유형·지역 매핑', () => {
   assert.equal(toHousingType('공공분양'), null);
   assert.equal(toRegion('서울특별시'), '서울');
   assert.equal(toRegion('경기도'), '경기');
-  assert.equal(toRegion('강원특별자치도'), '기타');
+  assert.equal(toRegion('강원특별자치도'), '강원');
 });
 
 test('응답 → 공고 변환 (분양·날짜 누락은 제외)', () => {
@@ -90,11 +90,44 @@ test('실제 응답 형태(2026-12-03 확인) 변환', async () => {
   assert.equal(totalCount(real), 174);
   const [gumi, seoul, naju] = notices;
   assert.equal(gumi.type, '영구임대');
-  assert.equal(gumi.region, '기타'); // 경상북도는 지역 필터 목록 밖
+  assert.equal(gumi.region, '경북');
   assert.equal(gumi.applyEnd, '2026-12-18');
   assert.equal(seoul.type, '행복주택');
   assert.equal(seoul.region, '서울');
   assert.equal(seoul.url, 'https://apply.lh.or.kr/mob?panId=2015122300021145'); // 모바일 링크 우선
-  assert.equal(naju.region, '광주'); // '전남광주통합특별시'
+  assert.equal(naju.region, '전남'); // '전남광주통합특별시' + 나주
   assert.equal(naju.url, 'https://apply.lh.or.kr/pc?panId=2015122300021159'); // 모바일 없으면 PC
+});
+
+test('지역 이름 맞추기 (17개 시·도, 바뀐 이름, 전국 공고)', () => {
+  assert.equal(toRegion('경상북도'), '경북');
+  assert.equal(toRegion('전북특별자치도'), '전북');
+  assert.equal(toRegion('강원특별자치도'), '강원');
+  assert.equal(toRegion('제주특별자치도'), '제주');
+  assert.equal(toRegion('대구광역시 외'), '대구');
+  assert.equal(toRegion('전남광주통합특별시', '나주용산1 영구임대주택'), '전남');
+  assert.equal(toRegion('전남광주통합특별시', '광주선운 3블록 10년 공공임대'), '광주');
+  assert.equal(toRegion('전국', '[서울지역본부] 고령자 매입임대주택 예비입주자 모집공고'), '서울');
+  assert.equal(toRegion('전국', '[정정공고][경기북부] 매입임대 모집'), '경기');
+  assert.equal(toRegion('전국', '경남 거창군 신원면 다자녀 매입임대주택'), '경남');
+  assert.equal(toRegion('전국', '장애인 자립특화형 주택 모집공고'), '기타');
+});
+
+test('공공임대(10년·50년)는 받고, 가정어린이집 모집은 뺀다', () => {
+  assert.equal(toHousingType('공공임대'), '공공임대');
+  assert.equal(toHousingType('가정어린이집'), null);
+});
+
+test('요청 URL: 분류 코드', () => {
+  assert.match(buildLhUrl('K', { category: '13' }), /UPP_AIS_TP_CD=13/);
+});
+
+test('제목 날짜 꼬리표 정리', async () => {
+  const { cleanTitle } = await import('@/data/notices');
+  assert.equal(cleanTitle('서울가좌,휘경 행복주택 예비입주자 모집공고(2026.11.30)'), '서울가좌,휘경 행복주택 예비입주자 모집공고');
+  assert.equal(cleanTitle('나주용산1 영구임대주택 예비입주자 모집 (입주자모집공고일 : 2026.11.30.)'), '나주용산1 영구임대주택 예비입주자 모집');
+  assert.equal(cleanTitle('남해창선 고령자복지주택(영구) 입주자 모집 공고(2026.12.02.공고일)'), '남해창선 고령자복지주택(영구) 입주자 모집 공고');
+  assert.equal(cleanTitle('제천장락1 50년공공임대주택 예비입주자 모집 공고[2026.11.09]'), '제천장락1 50년공공임대주택 예비입주자 모집 공고');
+  assert.equal(cleanTitle("('26.11.16.) 고창무장 국민임대 예비입주자 모집"), '고창무장 국민임대 예비입주자 모집');
+  assert.equal(cleanTitle('구미황상3 영구임대주택 예비입주자 모집'), '구미황상3 영구임대주택 예비입주자 모집');
 });

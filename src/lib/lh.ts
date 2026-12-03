@@ -30,14 +30,23 @@ export type LhItem = {
 const pad = (n: number) => String(n).padStart(2, '0');
 const ymd = (d: Date) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
 
-/** 최근 daysBack 일 동안 게시된 임대주택(UPP_AIS_TP_CD=06) 공고 요청 URL */
-export function buildLhUrl(serviceKey: string, { page = 1, size = 100, daysBack = 90, endpoint = LH_ENDPOINT } = {}) {
+/**
+ * 공고 분류: 06 임대주택(국민·영구·행복·통합공공·공공임대), 13 주거복지(매입임대·전세임대)
+ * 두 분류를 모두 받아야 공공임대 전체가 모여요.
+ */
+export const LH_CATEGORIES = ['06', '13'] as const;
+
+/** 최근 daysBack 일 동안 게시된 공고 요청 URL (category 기본 06) */
+export function buildLhUrl(
+  serviceKey: string,
+  { page = 1, size = 100, daysBack = 90, endpoint = LH_ENDPOINT, category = '06' as string } = {},
+) {
   const now = new Date();
   const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysBack);
   const params = new URLSearchParams({
     PG_SZ: String(size),
     PAGE: String(page),
-    UPP_AIS_TP_CD: '06',
+    UPP_AIS_TP_CD: category,
     PAN_ST_DT: ymd(from),
     PAN_ED_DT: ymd(now),
   });
@@ -70,6 +79,7 @@ export function normalizeDate(value?: string): string | null {
 
 const TYPE_KEYWORDS: [string, HousingType][] = [
   ['통합', '통합공공임대'],
+  ['공공임대', '공공임대'], // '10년 공공임대' 등
   ['행복', '행복주택'],
   ['영구', '영구임대'],
   ['국민', '국민임대'],
@@ -84,10 +94,40 @@ export function toHousingType(name?: string): HousingType | null {
   return TYPE_KEYWORDS.find(([kw]) => name.includes(kw))?.[1] ?? null;
 }
 
-export function toRegion(name?: string): Region | '기타' {
-  if (!name) return '기타';
-  // '서울특별시'→서울 처럼 앞글자로, '전남광주통합특별시'처럼 바뀐 이름은 포함 여부로
-  return REGIONS.find((r) => name.startsWith(r)) ?? REGIONS.find((r) => name.includes(r)) ?? '기타';
+/** 긴 시·도 이름 → 짧은 이름 (앞글자만으로 안 되는 것) */
+const REGION_ALIASES: [string, Region][] = [
+  ['경상북', '경북'],
+  ['경상남', '경남'],
+  ['충청북', '충북'],
+  ['충청남', '충남'],
+  ['전라북', '전북'],
+  ['전북특별', '전북'],
+  ['전라남', '전남'],
+  ['전남광주', '전남'], // '전남광주통합특별시' (2026~)
+  ['강원특별', '강원'],
+  ['제주특별', '제주'],
+];
+
+function matchRegion(text: string): Region | null {
+  return REGION_ALIASES.find(([k]) => text.startsWith(k))?.[1] ?? REGIONS.find((r) => text.startsWith(r)) ?? null;
+}
+
+/**
+ * 지역명 → 앱의 지역. '전국'처럼 지역이 안 나온 공고는 제목의 [서울지역본부] 같은 표시로 추정.
+ * 통합특별시처럼 여러 지역이 합쳐진 이름은 제목에 '광주'가 있으면 광주로.
+ */
+export function toRegion(name?: string, title = ''): Region | '기타' {
+  const n = (name ?? '').trim();
+  if (n.startsWith('전남광주') && /광주(?!전남)/.test(title.replace(/\[[^\]]*\]/g, ''))) return '광주';
+  const direct = n ? matchRegion(n) : null;
+  if (direct) return direct;
+  // [정정공고][서울지역본부] 처럼 괄호가 여러 개일 수 있음
+  const fromBracket =
+    [...title.matchAll(/\[([^\]]+)\]/g)]
+      .map((m) => matchRegion(m[1].replace(/(지역)?본부$/, '')))
+      .find((r) => r !== null) ?? null;
+  // '경남 거창군 ...', '부산수영구 ...'처럼 제목이 지역으로 시작하는 경우
+  return fromBracket ?? matchRegion(title.replace(/^(\[[^\]]*\]\s*)+/, '')) ?? '기타';
 }
 
 /** 앱에서 다룰 수 없는 항목(분양 공고, 날짜 누락 등)은 null */
@@ -103,7 +143,7 @@ export function toNotice(item: LhItem): Notice | null {
     provider: 'LH',
     type,
     rawType: item.AIS_TP_CD_NM,
-    region: toRegion(item.CNP_CD_NM),
+    region: toRegion(item.CNP_CD_NM, item.PAN_NM),
     address: item.CNP_CD_NM ?? '',
     announceDate: announce,
     // 목록 API에는 접수 시작일이 없어 공고일을 시작일로 사용 (정확한 일정은 원문 확인)

@@ -13,13 +13,32 @@ export const HOUSING_TYPES = [
   '행복주택',
   '영구임대',
   '통합공공임대',
+  '공공임대', // 10년·50년 공공임대
   '매입임대',
   '전세임대',
   '장기전세',
 ] as const;
 export type HousingType = (typeof HOUSING_TYPES)[number];
 
-export const REGIONS = ['서울', '경기', '인천', '부산', '대구', '대전', '광주', '세종'] as const;
+export const REGIONS = [
+  '서울',
+  '경기',
+  '인천',
+  '부산',
+  '대구',
+  '광주',
+  '대전',
+  '울산',
+  '세종',
+  '강원',
+  '충북',
+  '충남',
+  '전북',
+  '전남',
+  '경북',
+  '경남',
+  '제주',
+] as const;
 export type Region = (typeof REGIONS)[number];
 
 export type Notice = {
@@ -335,7 +354,19 @@ export const SAMPLE_NOTICES: Notice[] = RAW_SAMPLES.map((n) => {
 
 /** 화면 표시용 제목 (샘플 표시는 제목 대신 '샘플' 태그로 보여줌) */
 export function displayTitle(n: Notice): string {
-  return n.title.replace(/^\[샘플\]\s*/, '');
+  return cleanTitle(n.title.replace(/^\[샘플\]\s*/, ''));
+}
+
+/**
+ * 실제 공고 제목에 붙은 날짜 꼬리표를 정리 (원문 제목은 notice.title 에 그대로 있음)
+ *  '…모집공고(2026.11.30)' · '…(입주자모집공고일 : 2026.11.30.)' · '…[2026.11.09]' · "('26.11.16.) …"
+ */
+export function cleanTitle(title: string): string {
+  const date = String.raw`'?\d{2,4}\s*[.\-]\s*\d{1,2}\s*[.\-]\s*\d{1,2}\.?`;
+  return title
+    .replace(new RegExp(String.raw`^\(\s*${date}\s*\)\s*`), '')
+    .replace(new RegExp(String.raw`\s*[(\[][^()\[\]]*${date}[^()\[\]]*[)\]]\s*$`), '')
+    .trim();
 }
 
 export function isSampleNotice(n: Notice): boolean {

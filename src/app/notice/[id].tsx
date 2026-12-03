@@ -395,8 +395,17 @@ function ListingsSection({
         <Text style={[Type.body, styles.pad, { color: t.textSecondary }]}>
           {notice.type === '전세임대'
             ? '전세임대는 정해진 매물 없이, 본인이 찾은 집을 공급기관이 전세계약해 주는 방식이에요.'
-            : '단지·주택형 정보는 공고 원문에서 확인할 수 있어요.'}
+            : '단지·주택형·임대료는 공고 원문에서 확인할 수 있어요.'}
         </Text>
+        {notice.type !== '전세임대' ? (
+          <Pressable
+            onPress={() => WebBrowser.openBrowserAsync(notice.url)}
+            style={[styles.inlineBtn, { borderColor: t.border, marginLeft: Spacing.page }]}
+            accessibilityRole="link">
+            <Text style={[Type.captionStrong, { color: t.text }]}>공고 원문에서 매물 보기</Text>
+            <Ionicons name="open-outline" size={14} color={t.text} />
+          </Pressable>
+        ) : null}
       </View>
     );
   }
@@ -640,7 +649,7 @@ function InfoSection({ notice, onOpen }: { notice: Notice; onOpen: () => void })
   const t = useTheme();
   const rows: [string, string, (() => void)?][] = [
     ['공급기관', notice.provider],
-    ['청약센터', notice.url.replace(/^https?:\/\//, ''), onOpen],
+    ['청약센터', notice.url.replace(/^https?:\/\//, '').split('/')[0], onOpen],
     ['공고문', '원문에서 보기', onOpen],
     ['문의', '공고문에 적힌 문의처를 확인하세요'],
   ];
