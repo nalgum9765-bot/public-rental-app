@@ -4,9 +4,11 @@
  * 서버 환경변수 DATA_GO_KR_SERVICE_KEY 가 필요합니다 (.env 또는 EAS Hosting 환경변수).
  * EXPO_PUBLIC_ 접두사를 붙이지 마세요 — 붙이면 앱 번들에 키가 포함됩니다.
  */
-import { buildLhUrl, parseLhResponse } from '@/lib/lh';
+import { buildLhUrl, extractItems, parseLhResponse, totalCount } from '@/lib/lh';
 
 const CACHE_SECONDS = 600;
+const PAGE_SIZE = 100;
+const MAX_PAGES = 5; // 최근 3개월 임대 공고는 보통 200건 안팎
 
 export async function GET() {
   const key = process.env.DATA_GO_KR_SERVICE_KEY;
@@ -16,20 +18,29 @@ export async function GET() {
 
   try {
     // LH_API_URL: 테스트용 모의 서버 주소 (보통은 비워 둠)
-    const res = await fetch(buildLhUrl(key, { endpoint: process.env.LH_API_URL || undefined }));
-    const text = await res.text();
-    if (!res.ok) {
-      return Response.json({ error: `LH API 오류 (HTTP ${res.status})`, detail: text.slice(0, 300) }, { status: 502 });
-    }
-    let body: unknown;
-    try {
-      body = JSON.parse(text);
-    } catch {
-      // 키 오류 등은 XML 로 오는 경우가 있음
-      return Response.json({ error: 'LH API 응답이 JSON 이 아닙니다.', detail: text.slice(0, 300) }, { status: 502 });
+    const endpoint = process.env.LH_API_URL || undefined;
+    const items: unknown[] = [];
+    for (let page = 1; page <= MAX_PAGES; page++) {
+      const res = await fetch(buildLhUrl(key, { endpoint, page, size: PAGE_SIZE }));
+      const text = await res.text();
+      if (!res.ok) {
+        if (page > 1) break; // 뒷 페이지 실패는 받은 만큼만 사용
+        return Response.json({ error: `LH API 오류 (HTTP ${res.status})`, detail: text.slice(0, 300) }, { status: 502 });
+      }
+      let body: unknown;
+      try {
+        body = JSON.parse(text);
+      } catch {
+        if (page > 1) break;
+        // 키 오류 등은 XML 로 오는 경우가 있음
+        return Response.json({ error: 'LH API 응답이 JSON 이 아닙니다.', detail: text.slice(0, 300) }, { status: 502 });
+      }
+      const pageItems = extractItems(body);
+      items.push(...pageItems);
+      if (pageItems.length < PAGE_SIZE || items.length >= totalCount(body)) break;
     }
     return Response.json(
-      { notices: parseLhResponse(body), fetchedAt: new Date().toISOString() },
+      { notices: parseLhResponse([{ dsList: items }]), fetchedAt: new Date().toISOString() },
       // CDN 에만 캐시 (브라우저 캐시는 새로고침·새 공고 확인을 막으므로 사용하지 않음)
       { headers: { 'Cache-Control': `public, max-age=0, s-maxage=${CACHE_SECONDS}` } },
     );

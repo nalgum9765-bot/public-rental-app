@@ -62,7 +62,7 @@ test('요청 URL', () => {
   const url = buildLhUrl('KEY%2B1', { endpoint: 'http://mock/lh' });
   assert.ok(url.startsWith('http://mock/lh?serviceKey=KEY%2B1&'), 'Encoding 키는 다시 인코딩하지 않음');
   assert.match(url, /UPP_AIS_TP_CD=06/);
-  assert.match(url, /PAN_NT_ST_DT=\d{4}\.\d{2}\.\d{2}/);
+  assert.match(url, /PAN_ST_DT=\d{8}&PAN_ED_DT=\d{8}/);
 });
 
 test('새 공고 판정: 본 적 없는 + 조건 일치만', () => {
@@ -80,4 +80,21 @@ test('알림 문구', () => {
   const notices = parseLhResponse(fixture());
   assert.equal(describeAlert(notices.slice(0, 1)).body, '경기 · 행복주택 — [테스트] 수원당수 행복주택 입주자 모집');
   assert.equal(describeAlert(notices).title, '새 임대주택 공고 2건 🏠');
+});
+
+test('실제 응답 형태(2026-12-03 확인) 변환', async () => {
+  const { totalCount } = await import('@/lib/lh');
+  const real = JSON.parse(readFileSync(new URL('./fixtures/lh-real.json', import.meta.url), 'utf8'));
+  const notices = parseLhResponse(real);
+  assert.equal(notices.length, 3);
+  assert.equal(totalCount(real), 174);
+  const [gumi, seoul, naju] = notices;
+  assert.equal(gumi.type, '영구임대');
+  assert.equal(gumi.region, '기타'); // 경상북도는 지역 필터 목록 밖
+  assert.equal(gumi.applyEnd, '2026-12-18');
+  assert.equal(seoul.type, '행복주택');
+  assert.equal(seoul.region, '서울');
+  assert.equal(seoul.url, 'https://apply.lh.or.kr/mob?panId=2015122300021145'); // 모바일 링크 우선
+  assert.equal(naju.region, '광주'); // '전남광주통합특별시'
+  assert.equal(naju.url, 'https://apply.lh.or.kr/pc?panId=2015122300021159'); // 모바일 없으면 PC
 });

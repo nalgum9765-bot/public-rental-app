@@ -42,10 +42,10 @@ npx expo start      # QR 코드를 휴대폰의 Expo Go 앱으로 스캔
 
 인증키를 앱에 넣으면 누구나 꺼내 쓸 수 있어서, 키는 서버(API 라우트)에만 둡니다.
 
-1. [공공데이터포털](https://www.data.go.kr)에서 **'한국토지주택공사_분양임대공고문 조회 서비스'** 활용신청 → 인증키(Encoding) 발급 (승인까지 보통 1~2시간)
+1. [공공데이터포털](https://www.data.go.kr/data/15058530/openapi.do)에서 **'한국토지주택공사_분양임대공고문 조회 서비스'** 활용신청 (매물 정보용 [공급정보 조회 서비스](https://www.data.go.kr/data/15056765/openapi.do)도 함께 신청 권장) → 인증키(Encoding) 발급 (승인까지 보통 1~2시간)
 2. `.env.example` 을 `.env` 로 복사하고 `DATA_GO_KR_SERVICE_KEY` 입력
 3. **응답 형식 확인 (중요)**: `DATA_GO_KR_SERVICE_KEY=<키> npm run check:lh`
-   - `src/lib/lh.ts` 의 요청 파라미터·응답 필드명은 공개 예제를 바탕으로 작성했고 **실제 키로 검증하지 못했습니다.** 출력된 필드명이 다르면 `lh.ts` 와 `tests/fixtures/lh-response.json` 을 고치고 `npm test` 로 확인하세요.
+   - 2026-12-03 실제 키 응답으로 필드명·검색 기간 파라미터(`PAN_ST_DT`/`PAN_ED_DT`)를 확인했어요 (`tests/fixtures/lh-real.json`). 서버는 최대 5페이지(500건)까지 이어 받아요.
 4. `.env` 에 `EXPO_PUBLIC_API_BASE_URL` 설정 → `npx expo start` (개발 서버가 `/api/notices` 도 같이 띄움)
 5. 배포: `npx eas-cli@latest deploy` (EAS Hosting) 후 대시보드에 `DATA_GO_KR_SERVICE_KEY` 등록, 앱의 `EXPO_PUBLIC_API_BASE_URL` 을 배포 주소로 변경
 
