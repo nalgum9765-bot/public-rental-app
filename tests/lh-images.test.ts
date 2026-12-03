@@ -42,3 +42,12 @@ test('첨부 파일명 읽기', () => {
   assert.equal(fileNameFrom('attachment;filename="단지조감도.jpg"'), '단지조감도.jpg');
   assert.equal(fileNameFrom(null), '');
 });
+
+test('공고 제목 → 장소 검색어', async () => {
+  const { placeQuery } = await import('@/lib/place-query');
+  assert.equal(placeQuery('구미황상3 영구임대주택 예비입주자 모집'), '구미황상3');
+  assert.equal(placeQuery('[정정공고]대구금호5 국민임대주택 입주자격 완화 동호지정 입주자모집'), '대구금호5');
+  assert.equal(placeQuery('나주용산1 영구임대주택 예비입주자 모집 (입주자모집공고일 : 2026.11.30.)'), '나주용산1');
+  assert.equal(placeQuery('제천장락1 50년공공임대주택 예비입주자 모집 공고[2026.11.09]'), '제천장락1');
+  assert.equal(placeQuery('서울가좌,휘경 행복주택 예비입주자 모집공고(2026.11.30)'), '서울가좌 휘경');
+});
