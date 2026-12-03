@@ -32,6 +32,25 @@ export function noticeImageUrl(n: Notice): string | null {
   return `${API_BASE}/api/notice-image?${q}`;
 }
 
+export type NoticePlace = { latitude: number; longitude: number; name: string; address: string };
+
+/** 공고 제목의 단지 이름으로 카카오 장소 검색 (서버 /api/place, 7일 캐시). 못 찾으면 null */
+export async function fetchNoticePlace(query: string, region: string): Promise<NoticePlace | null> {
+  if (API_BASE === undefined || !query) return null;
+  try {
+    const res = await fetch(`${API_BASE}/api/place?${new URLSearchParams({ q: query, region })}`);
+    if (!res.ok) return null;
+    return (await res.json()) as NoticePlace;
+  } catch {
+    return null;
+  }
+}
+
+export function roadviewUrl(p: { latitude: number; longitude: number }): string | null {
+  if (API_BASE === undefined) return null;
+  return `${API_BASE}/api/roadview?lat=${p.latitude}&lng=${p.longitude}`;
+}
+
 const TIMEOUT_MS = 10000;
 
 export async function fetchNotices(): Promise<NoticeResult> {
