@@ -88,7 +88,7 @@ export default function HomeScreen() {
         <View style={styles.topBar}>
           <View style={styles.brand}>
             <Mascot pose="wave" width={40} />
-            <Text style={[Type.subheading, { color: t.text, fontFamily: Font.bold }]}>임대주택 알리미</Text>
+            <Text style={[Type.subheading, { color: t.text, fontFamily: Font.bold }]}>집줘</Text>
           </View>
           <Pressable
             onPress={() => router.push('/alerts')}

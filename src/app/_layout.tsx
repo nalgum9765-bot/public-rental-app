@@ -38,6 +38,21 @@ export default function RootLayout() {
     configureNotifications();
   }, []);
 
+  // 웹: 화면 이동 때 브라우저 탭 제목이 비워지지 않게 '집줘'로 유지
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const APP = '집줘';
+    const fix = () => {
+      if (!document.title.trim()) document.title = APP;
+    };
+    fix();
+    const head = document.querySelector('head');
+    if (!head) return;
+    const obs = new MutationObserver(fix);
+    obs.observe(head, { subtree: true, childList: true, characterData: true });
+    return () => obs.disconnect();
+  }, []);
+
   // 웹 서버 렌더링 시 서버(UTC)와 브라우저(KST)의 날짜·테마가 달라 하이드레이션 오류가 나므로
   // 웹에서는 브라우저에서만 화면을 그림 (API 라우트를 쓰기 위해 output: server 를 사용 중)
   if ((Platform.OS === 'web' && !hydrated) || !ready) return null;
