@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FilterSheet } from '@/components/filter-sheet';
@@ -8,8 +8,9 @@ import { Chip } from '@/components/ui';
 import { Spacing, Type } from '@/constants/theme';
 import { useNotices } from '@/context/notices';
 import { useRegion } from '@/context/region';
+import { useNoticePlaces } from '@/hooks/use-notice-places';
 import { useTheme } from '@/hooks/use-theme';
-import { STATUS_LABEL, getStatus, type NoticeStatus } from '@/lib/date';
+import { STATUS_LABEL, type NoticeStatus, noticeStatus } from '@/lib/date';
 
 export default function MapScreen() {
   const t = useTheme();
@@ -20,11 +21,10 @@ export default function MapScreen() {
 
   // 홈·공고 탭과 같은 지역만 표시
   const notices = useMemo(() => all.filter((n) => !region || n.region === region), [all, region]);
-  const visible = useMemo(
-    () => notices.filter((n) => !status || getStatus(n.applyStart, n.applyEnd) === status),
-    [notices, status],
-  );
-
+  const filtered = useMemo(() => notices.filter((n) => !status || noticeStatus(n) === status), [notices, status]);
+  // 실제 공고는 좌표가 없어서 카카오 장소 검색으로 찾은 위치(추정)를 씀 — 마감 공고는 찾지 않음
+  const places = useNoticePlaces(Platform.OS === 'web' ? [] : filtered.filter((n) => noticeStatus(n) !== 'closed'));
+  const visible = filtered.map((n) => (places[n.id] ? { ...n, ...places[n.id] } : n));
   const noCoords = visible.filter((n) => n.latitude === undefined).length;
 
   return (
@@ -45,20 +45,22 @@ export default function MapScreen() {
           {(['open', 'upcoming', 'closed'] as const).map((s) => (
             <Chip
               key={s}
-              label={`${STATUS_LABEL[s]} ${notices.filter((n) => getStatus(n.applyStart, n.applyEnd) === s).length}`}
+              label={`${STATUS_LABEL[s]} ${notices.filter((n) => noticeStatus(n) === s).length}`}
               selected={status === s}
               onPress={() => setStatus(s)}
               floating
             />
           ))}
         </ScrollView>
-        <View style={[styles.legend, { backgroundColor: t.card }]}>
-          <Text style={[styles.legendText, { color: t.textSecondary }]}>
-            {noCoords > 0
-              ? `위치 정보가 없는 공고 ${noCoords}건은 목록에서 확인하세요`
-              : '핀을 누르면 단지 정보, 말풍선을 누르면 상세 공고로 이동해요'}
-          </Text>
-        </View>
+        {Platform.OS === 'web' ? null : (
+          <View style={[styles.legend, { backgroundColor: t.card }]}>
+            <Text style={[styles.legendText, { color: t.textSecondary }]}>
+              {noCoords > 0
+                ? `위치 정보가 없는 공고 ${noCoords}건은 목록에서 확인하세요`
+                : '핀을 누르면 단지 정보, 말풍선을 누르면 상세 공고로 이동해요'}
+            </Text>
+          </View>
+        )}
       </SafeAreaView>
       <FilterSheet
         regionOnly

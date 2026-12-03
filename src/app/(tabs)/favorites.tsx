@@ -13,7 +13,7 @@ import { Mascot } from '@/components/mascot';
 import { usePermission } from '@/context/permission';
 import { useToast } from '@/context/toast';
 import { useTheme } from '@/hooks/use-theme';
-import { daysUntil, getStatus, parseDate } from '@/lib/date';
+import { daysUntil, parseDate, noticeStatus } from '@/lib/date';
 
 /** MY: 내 자격진단 · 내 도구(알림·신청 기록·출퇴근·계산기·용어) · 관심공고 목록 */
 export default function FavoritesScreen() {
@@ -32,7 +32,7 @@ export default function FavoritesScreen() {
   );
 
   const closingSoon = saved.filter(
-    (n) => getStatus(n.applyStart, n.applyEnd) === 'open' && daysUntil(n.applyEnd) <= 3,
+    (n) => noticeStatus(n) === 'open' && daysUntil(n.applyEnd) <= 3,
   ).length;
 
   return (
@@ -42,7 +42,7 @@ export default function FavoritesScreen() {
       data={saved}
       keyExtractor={(n) => n.id}
       renderItem={({ item }) => {
-        const closed = getStatus(item.applyStart, item.applyEnd) === 'closed';
+        const closed = noticeStatus(item) === 'closed';
         const note =
           perm === 'unsupported' || closed
             ? undefined

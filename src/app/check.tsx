@@ -21,7 +21,7 @@ import { useNotices } from '@/context/notices';
 import { useProfile } from '@/context/profile';
 import { useToast } from '@/context/toast';
 import { useTheme } from '@/hooks/use-theme';
-import { getStatus } from '@/lib/date';
+import { noticeStatus } from '@/lib/date';
 import {
   baseIncome,
   CRITERIA,
@@ -117,7 +117,7 @@ function CheckForm({ initial }: { initial: Profile | null }) {
   const matching = useMemo(() => {
     if (!results) return [];
     const ok = new Set(results.filter((r) => r.verdict !== 'ineligible').map((r) => r.type));
-    return notices.filter((n) => ok.has(n.type) && getStatus(n.applyStart, n.applyEnd) !== 'closed');
+    return notices.filter((n) => ok.has(n.type) && noticeStatus(n) !== 'closed');
   }, [results, notices]);
 
   const okCount = results?.filter((r) => r.verdict === 'eligible').length ?? 0;

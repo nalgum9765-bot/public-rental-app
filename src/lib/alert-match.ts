@@ -1,12 +1,12 @@
 /** 새 공고 알림 조건 판정 (순수 함수 — 테스트 가능하도록 저장소/알림 코드와 분리) */
 import type { HousingType, Notice, Region } from '@/data/notices';
-import { getStatus } from '@/lib/date';
+import { noticeStatus } from '@/lib/date';
 
 export type AlertFilter = { regions: Region[]; types: HousingType[] };
 
 export function matchesAlert(notice: Notice, s: AlertFilter): boolean {
   return (
-    getStatus(notice.applyStart, notice.applyEnd) !== 'closed' &&
+    noticeStatus(notice) !== 'closed' &&
     (s.regions.length === 0 || (s.regions as string[]).includes(notice.region)) &&
     (s.types.length === 0 || s.types.includes(notice.type))
   );

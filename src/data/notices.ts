@@ -70,6 +70,8 @@ export type Notice = {
   summary?: string;
   /** API 원본의 유형명 (예: '행복주택(신혼희망)') */
   rawType?: string;
+  /** 'announced' = LH '공고중' (접수 시작 전, 시작일 미정) → 마감 전까지 접수예정으로 표시 */
+  phase?: 'announced';
   /** LH 청약플러스 공고 페이지를 찾는 값 (대표 이미지용) */
   lhRef?: { panId: string; ccr: string; upp: string; ais: string };
   /** 이번 공고의 단지·매입주택 (상세 공고문 정보) */
@@ -373,4 +375,41 @@ export function cleanTitle(title: string): string {
 
 export function isSampleNotice(n: Notice): boolean {
   return n.title.startsWith('[샘플]');
+}
+
+/** 카드·목록에 쓰는 짧은 지역 표시: 실제 LH 공고는 '경북'처럼, 샘플은 '서울 강동구'처럼 */
+export function shortArea(n: Notice): string {
+  if (n.lhRef) return n.region === '기타' ? n.address || '전국' : n.region;
+  return n.address.split(' ').slice(0, 2).join(' ');
+}
+
+/**
+ * 카드용 짧은 제목: 여러 단지를 나열한 공고는 '첫 단지 외 N곳'으로.
+ * '고창무장, 고창황산, 김제검산3, 순창경천 국민임대 예비입주자 모집' → '고창무장 외 3곳 국민임대 예비입주자 모집'
+ */
+export function cardTitle(n: Notice): string {
+  const t = displayTitle(n);
+  // '경북서부지역(구미시, 김천시, 의성군) …' 처럼 괄호 안의 쉼표는 그대로 둠
+  if (/\([^)]*,[^)]*\)/.test(t)) return t;
+  const parts = t.split(/\s*,\s*/);
+  if (parts.length < 3) return t;
+  const last = parts[parts.length - 1];
+  const sp = last.indexOf(' ');
+  if (sp < 0) return t;
+  const names = [...parts.slice(0, -1), last.slice(0, sp)];
+  return `${names[0]} 외 ${names.length - 1}곳 ${last.slice(sp + 1)}`;
+}
+
+/** 제목에서 뽑은 공고 특징 (카드 칩용). 대상(청년 등)은 targets 로 따로 */
+const TAG_WORDS: [RegExp, string][] = [
+  [/정정공고/, '정정'],
+  [/입주\s*자격\s*완화|자격\s*완화|요건\s*완화/, '자격 완화'],
+  [/최초|신규/, '신규 입주'],
+  [/잔여\s*세대|잔여/, '잔여세대'],
+  [/예비\s*입주자/, '예비입주자'],
+  [/선계약/, '선계약'],
+  [/무순위/, '무순위'],
+];
+export function noticeTags(n: Notice): string[] {
+  return TAG_WORDS.filter(([re]) => re.test(n.title)).map(([, w]) => w);
 }

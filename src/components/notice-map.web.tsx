@@ -12,7 +12,7 @@ export function NoticeMap({ notices }: { notices: Notice[]; fit?: boolean }) {
     <ScrollView contentContainerStyle={styles.content}>
       <View style={[styles.notice, { backgroundColor: t.primarySoft }]}>
         <Text style={[Type.captionStrong, { color: t.primary }]}>
-          지도는 iOS·Android 앱에서 표시됩니다. 웹에서는 목록으로 보여드려요.
+          지도는 휴대폰 앱에서 볼 수 있어요. 웹에서는 목록으로 보여드려요.
         </Text>
       </View>
       {notices.map((n) => (

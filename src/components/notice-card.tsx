@@ -5,9 +5,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Font, Spacing, Type } from '@/constants/theme';
 import { useFavorites } from '@/context/favorites';
 import { useToast } from '@/context/toast';
-import { displayTitle, isSampleNotice, type Notice } from '@/data/notices';
+import { isSampleNotice, type Notice, cardTitle, shortArea, noticeTags } from '@/data/notices';
 import { useTheme } from '@/hooks/use-theme';
-import { dDayParts, formatDate, getStatus } from '@/lib/date';
+import { formatDate, noticeStatus, noticeDDayParts } from '@/lib/date';
 
 export function formatMoney(range: [number, number]): string {
   const fmt = (v: number) =>
@@ -25,6 +25,8 @@ function detailLine(n: Notice): string {
   ];
   if (n.units) parts.push(`${n.units.toLocaleString()}세대`);
   if (n.rent) parts.push(n.rent[1] === 0 ? '전세형' : `월 ${n.rent[0]}~${n.rent[1]}만`);
+  // 실제 공고는 금액 정보가 없어 제목에서 뽑은 특징·대상을 보여줌
+  if (!n.rent) parts.push(...[...noticeTags(n).filter((x) => x !== '정정'), ...n.targets].slice(0, 2));
   return parts.join(' · ');
 }
 
@@ -33,9 +35,9 @@ export function NoticeCard({ notice, note }: { notice: Notice; note?: { text: st
   const t = useTheme();
   const { isFavorite, toggle } = useFavorites();
   const toast = useToast();
-  const status = getStatus(notice.applyStart, notice.applyEnd);
+  const status = noticeStatus(notice);
   const saved = isFavorite(notice.id);
-  const dday = dDayParts(notice.applyStart, notice.applyEnd);
+  const dday = noticeDDayParts(notice);
   const closed = status === 'closed';
   const urgent = status === 'open' && (dday.big === '오늘' || dday.big === 'D-1');
   const ddayColor = urgent
@@ -45,7 +47,7 @@ export function NoticeCard({ notice, note }: { notice: Notice; note?: { text: st
       : status === 'upcoming'
         ? t.upcoming
         : t.textTertiary;
-  const region = notice.address.split(' ').slice(0, 2).join(' ');
+  const region = shortArea(notice);
 
   return (
     <Pressable
@@ -64,7 +66,7 @@ export function NoticeCard({ notice, note }: { notice: Notice; note?: { text: st
             style={[styles.title, { color: closed ? t.textTertiary : t.text }]}
             numberOfLines={2}
             lineBreakStrategyIOS="hangul-word">
-            {displayTitle(notice)}
+            {cardTitle(notice)}
           </Text>
           <Text style={[Type.caption, { color: t.textSecondary }]} numberOfLines={1}>
             {detailLine(notice)}

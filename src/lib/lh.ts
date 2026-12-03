@@ -152,13 +152,28 @@ export function toNotice(item: LhItem): Notice | null {
     // 목록 API에는 접수 시작일이 없어 공고일을 시작일로 사용 (정확한 일정은 원문 확인)
     applyStart: announce,
     applyEnd: end,
-    targets: [],
+    ...(item.PAN_SS && /공고중/.test(item.PAN_SS) ? { phase: 'announced' as const } : {}),
+    targets: targetsFromTitle(item.PAN_NM),
     ...(item.CCR_CNNT_SYS_DS_CD && item.UPP_AIS_TP_CD && item.AIS_TP_CD
       ? { lhRef: { panId: item.PAN_ID, ccr: item.CCR_CNNT_SYS_DS_CD, upp: item.UPP_AIS_TP_CD, ais: item.AIS_TP_CD } }
       : {}),
     // 앱에서 여므로 모바일 페이지 우선
     url: item.DTL_URL_MOB || item.DTL_URL || 'https://apply.lh.or.kr',
   };
+}
+
+/** 제목에 나온 공급 대상 (청년·신혼부부·고령자 등) */
+const TARGET_WORDS: [RegExp, string][] = [
+  [/청년|사회초년생/, '청년'],
+  [/대학생/, '대학생'],
+  [/신혼|신생아/, '신혼부부·신생아'],
+  [/다자녀/, '다자녀'],
+  [/고령자/, '고령자'],
+  [/장애인/, '장애인'],
+  [/수급자|주거급여/, '수급자'],
+];
+export function targetsFromTitle(title: string): string[] {
+  return TARGET_WORDS.filter(([re]) => re.test(title)).map(([, w]) => w);
 }
 
 export function parseLhResponse(body: unknown): Notice[] {

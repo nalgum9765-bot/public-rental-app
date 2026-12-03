@@ -131,3 +131,28 @@ test('제목 날짜 꼬리표 정리', async () => {
   assert.equal(cleanTitle("('26.11.16.) 고창무장 국민임대 예비입주자 모집"), '고창무장 국민임대 예비입주자 모집');
   assert.equal(cleanTitle('구미황상3 영구임대주택 예비입주자 모집'), '구미황상3 영구임대주택 예비입주자 모집');
 });
+
+test('카드용 제목·지역·특징', async () => {
+  const { cardTitle, shortArea, noticeTags } = await import('@/data/notices');
+  const base = { id: 'x', provider: 'LH', type: '국민임대', region: '전북', address: '전북특별자치도', announceDate: '2026-11-16', applyStart: '2026-11-16', applyEnd: '2026-12-03', targets: [], url: '', lhRef: { panId: '1', ccr: '03', upp: '06', ais: '07' } } as const;
+  const n = { ...base, title: "('26.11.16.) 고창무장, 고창황산, 김제검산3, 김제교동, 김제대검산, 순창경천 국민임대 예비입주자 모집" };
+  assert.equal(cardTitle(n as never), '고창무장 외 5곳 국민임대 예비입주자 모집');
+  assert.equal(shortArea(n as never), '전북');
+  assert.deepEqual(noticeTags({ ...base, title: '[정정공고]수원당수 1, 2단지 행복주택 입주자격완화 동호지정 입주자 모집' } as never), ['정정', '자격 완화']);
+  assert.deepEqual(noticeTags({ ...base, title: '구미황상3 영구임대주택 예비입주자 모집' } as never), ['예비입주자']);
+});
+
+test('LH 공고중 → 접수예정, 제목의 대상 추출', async () => {
+  const { toNotice, targetsFromTitle } = await import('@/lib/lh');
+  const { noticeStatus } = await import('@/lib/date');
+  const n = toNotice({ PAN_ID: '1', PAN_NM: '고령자 매입임대 예비입주자 모집', AIS_TP_CD_NM: '매입임대', CNP_CD_NM: '서울특별시', PAN_SS: '공고중', PAN_NT_ST_DT: '2026.12.01', CLSG_DT: '2099.12.31' })!;
+  assert.equal(n.phase, 'announced');
+  assert.equal(noticeStatus(n), 'upcoming');
+  assert.deepEqual(targetsFromTitle('2026년 3차 신혼·신생아 매입임대'), ['신혼부부·신생아']);
+});
+
+test('괄호 안 쉼표는 줄이지 않음', async () => {
+  const { cardTitle } = await import('@/data/notices');
+  const t = '경북서부지역(구미시, 김천시, 의성군) 국민임대 예비입주자 모집';
+  assert.equal(cardTitle({ title: t } as never), t);
+});

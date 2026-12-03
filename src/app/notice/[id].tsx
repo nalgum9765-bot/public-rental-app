@@ -22,9 +22,9 @@ import { useToast } from '@/context/toast';
 import { listingKey, listingsOf, MAX_COMPARE, SORTS, type Listing, type SortKey } from '@/data/complexes';
 import { documentsFor } from '@/data/documents';
 import { distanceKm, estimateMinutes } from '@/data/places';
-import { displayTitle, isSampleNotice, type Notice } from '@/data/notices';
+import { displayTitle, isSampleNotice, noticeTags, type Notice } from '@/data/notices';
 import { useTheme } from '@/hooks/use-theme';
-import { daysUntil, formatDate, getStatus } from '@/lib/date';
+import { daysUntil, formatDate, noticeStatus } from '@/lib/date';
 import { addToCalendar } from '@/lib/calendar';
 import { CRITERIA, eligibilitySummary, incomeTable } from '@/lib/eligibility';
 import { isUpcoming, noticeSchedule } from '@/lib/schedule';
@@ -37,6 +37,9 @@ const SECTIONS = [
 ] as const;
 type SectionKey = (typeof SECTIONS)[number]['key'];
 const SECTION_KEYS = SECTIONS.map((s) => s.key);
+// 매물 정보가 없는 공고(실제 LH 공고 대부분)는 '매물' 탭을 빼요 — 원문 링크는 '정보'에 있어요
+const SECTIONS_NO_LIST = SECTIONS.filter((s) => s.key !== 'list');
+const KEYS_NO_LIST = SECTIONS_NO_LIST.map((s) => s.key);
 
 /** 공고 상세: 조건 → 매물(정렬·지도) → 일정(서류 체크) → 공고 정보를 한 장에, 탭으로 이동 */
 export default function NoticeDetailScreen() {
@@ -47,8 +50,11 @@ export default function NoticeDetailScreen() {
   const { getById, loading } = useNotices();
   const { profile } = useProfile();
   const toast = useToast();
-  const { setScrollView, headerProps, sectionProps, onScroll, active, jump } = useAnchors<SectionKey>(SECTION_KEYS);
   const notice = getById(id) ?? savedList.find((n) => n.id === id);
+  const hasListings = Boolean(notice?.complexes?.length) || notice?.type === '전세임대';
+  const { setScrollView, headerProps, sectionProps, onScroll, active, jump } = useAnchors<SectionKey>(
+    hasListings ? SECTION_KEYS : KEYS_NO_LIST,
+  );
   const [compare, setCompare] = useState<string[]>([]); // 비교할 매물 키 (최대 3개)
   const { applicationOf, setApplication } = useMy();
   const [stageSheet, setStageSheet] = useState(false);
@@ -60,7 +66,7 @@ export default function NoticeDetailScreen() {
       <EmptyState mascot="question" title="공고를 찾을 수 없어요" description="마감되어 목록에서 내려간 공고일 수 있어요" />
     );
 
-  const status = getStatus(notice.applyStart, notice.applyEnd);
+  const status = noticeStatus(notice);
   const saved = isFavorite(notice.id);
   const sample = isSampleNotice(notice);
   const left = daysUntil(notice.applyEnd);
@@ -68,7 +74,7 @@ export default function NoticeDetailScreen() {
     status === 'open'
       ? { text: left === 0 ? '오늘 마감' : `마감 D-${left}`, color: left <= 1 ? t.danger : t.primary }
       : status === 'upcoming'
-        ? { text: `접수 D-${daysUntil(notice.applyStart)}`, color: t.upcoming }
+        ? { text: notice.phase ? '접수 시작 전' : `접수 D-${daysUntil(notice.applyStart)}`, color: t.upcoming }
         : { text: '접수 마감', color: t.textTertiary };
   const toggleCompare = (key: string) => {
     if (compare.includes(key)) return setCompare(compare.filter((k) => k !== key));
@@ -163,12 +169,14 @@ export default function NoticeDetailScreen() {
         </View>
 
         {/* 1: 구역 탭 (위에 붙음) */}
-        <AnchorTabBar tabs={SECTIONS} active={active} onPress={jump} />
+        <AnchorTabBar tabs={hasListings ? SECTIONS : SECTIONS_NO_LIST} active={active} onPress={jump} />
 
         <View {...sectionProps('cond')}>
           <ConditionSection notice={notice} />
         </View>
         <Divider />
+{hasListings ? (
+          <>
         <View {...sectionProps('list')}>
           <ListingsSection
             notice={notice}
@@ -178,8 +186,10 @@ export default function NoticeDetailScreen() {
           />
         </View>
         <Divider />
+          </>
+        ) : null}
         <View {...sectionProps('sched')}>
-          <ScheduleSection notice={notice} onApply={open} />
+          <ScheduleSection notice={notice} />
         </View>
         <Divider />
         <View {...sectionProps('info')}>
@@ -305,6 +315,8 @@ function H({ title, sub, right }: { title: string; sub?: string; right?: React.R
 
 function ConditionSection({ notice }: { notice: Notice }) {
   const t = useTheme();
+  // 이 공고만의 대상·특징 (실제 공고는 제목에서 뽑아요: 청년·고령자 / 예비입주자·자격 완화 등)
+  const thisNotice = [...notice.targets, ...noticeTags(notice).filter((x) => x !== '정정')];
   const [showIncome, setShowIncome] = useState(false);
   return (
     <View style={{ paddingBottom: Spacing.xl }}>
@@ -315,7 +327,7 @@ function ConditionSection({ notice }: { notice: Notice }) {
           flex={[1, 3]}
           left={[1]}
           rows={[
-            ...(notice.targets.length ? [['이 공고', notice.targets.join(' · ')] as Cell[]] : []),
+            ...(thisNotice.length ? [['이 공고', thisNotice.join(' · ')] as Cell[]] : []),
             ...eligibilitySummary(notice.type),
           ]}
         />
@@ -531,11 +543,11 @@ function ListingsSection({
   );
 }
 
-function ScheduleSection({ notice, onApply }: { notice: Notice; onApply: () => void }) {
+function ScheduleSection({ notice }: { notice: Notice }) {
   const t = useTheme();
   const toast = useToast();
   const { hasAlarm, toggleAlarm, docsDone } = useMy();
-  const status = getStatus(notice.applyStart, notice.applyEnd);
+  const status = noticeStatus(notice);
   const events = noticeSchedule(notice);
   const docs = documentsFor(notice);
   const docsReady = docs.filter((d) => docsDone(notice.id).includes(d.id)).length;
@@ -625,15 +637,7 @@ function ScheduleSection({ notice, onApply }: { notice: Notice; onApply: () => v
                   </View>
                 ) : null}
                 {e.key === 'docs' ? docsButton : null}
-                {current && e.key === 'applyEnd' ? (
-                  <Pressable
-                    onPress={onApply}
-                    style={[styles.inlineBtn, { borderColor: t.border }]}
-                    accessibilityRole="button">
-                    <Text style={[Type.captionStrong, { color: t.text }]}>청약센터에서 신청하기</Text>
-                    <Ionicons name="chevron-forward" size={14} color={t.text} />
-                  </Pressable>
-                ) : null}
+                {/* 신청 버튼은 화면 아래 [신청하러 가기] 하나로 */}
               </View>
             </View>
           );

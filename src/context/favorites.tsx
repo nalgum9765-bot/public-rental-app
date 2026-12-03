@@ -3,7 +3,7 @@ import { createContext, use, useCallback, useEffect, useMemo, useState, type Rea
 
 import { usePermission } from '@/context/permission';
 import type { Notice } from '@/data/notices';
-import { getStatus } from '@/lib/date';
+import { noticeStatus } from '@/lib/date';
 import { cancelReminder, notificationsSupported, scheduleDeadlineReminder } from '@/lib/notifications';
 
 const STORAGE_KEY = 'favorites:v2';
@@ -74,7 +74,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   const rescheduleMissing = useCallback(async () => {
     const scheduled: Record<string, string> = {};
     for (const [id, f] of Object.entries(map)) {
-      if (f.reminderId || getStatus(f.notice.applyStart, f.notice.applyEnd) === 'closed') continue;
+      if (f.reminderId || noticeStatus(f.notice) === 'closed') continue;
       const reminderId = await scheduleDeadlineReminder(f.notice).catch(() => null);
       if (reminderId) scheduled[id] = reminderId;
     }

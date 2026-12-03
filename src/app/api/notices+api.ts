@@ -19,14 +19,14 @@ export async function GET() {
   try {
     // LH_API_URL: 테스트용 모의 서버 주소 (보통은 비워 둠)
     const endpoint = process.env.LH_API_URL || undefined;
-    const items: unknown[] = [];
-    for (const category of LH_CATEGORIES) {
-      const before = items.length;
+    // 분류별로 페이지를 이어 받되, 두 분류는 동시에 (응답 시간 단축)
+    const fetchCategory = async (category: string): Promise<unknown[] | Response> => {
+      const got: unknown[] = [];
       for (let page = 1; page <= MAX_PAGES; page++) {
         const res = await fetch(buildLhUrl(key, { endpoint, page, size: PAGE_SIZE, category }));
         const text = await res.text();
         if (!res.ok) {
-          if (page > 1 || items.length) break; // 뒷 페이지·두 번째 분류 실패는 받은 만큼만 사용
+          if (page > 1) break; // 뒷 페이지 실패는 받은 만큼만 사용
           return Response.json(
             { error: `LH API 오류 (HTTP ${res.status})`, detail: text.slice(0, 300) },
             { status: 502 },
@@ -36,7 +36,7 @@ export async function GET() {
         try {
           body = JSON.parse(text);
         } catch {
-          if (page > 1 || items.length) break;
+          if (page > 1) break;
           // 키 오류 등은 XML 로 오는 경우가 있음
           return Response.json(
             { error: 'LH API 응답이 JSON 이 아닙니다.', detail: text.slice(0, 300) },
@@ -44,10 +44,16 @@ export async function GET() {
           );
         }
         const pageItems = extractItems(body);
-        items.push(...pageItems);
-        if (pageItems.length < PAGE_SIZE || items.length - before >= totalCount(body)) break;
+        got.push(...pageItems);
+        if (pageItems.length < PAGE_SIZE || got.length >= totalCount(body)) break;
       }
-    }
+      return got;
+    };
+    const results = await Promise.all(LH_CATEGORIES.map(fetchCategory));
+    const lists = results.filter((r): r is unknown[] => Array.isArray(r));
+    // 모든 분류가 실패했을 때만 오류로 (하나라도 되면 받은 만큼 보여줌)
+    if (!lists.length) return results[0] as Response;
+    const items = lists.flat();
     return Response.json(
       { notices: parseLhResponse([{ dsList: items }]), fetchedAt: new Date().toISOString() },
       // CDN 에만 캐시 (브라우저 캐시는 새로고침·새 공고 확인을 막으므로 사용하지 않음)

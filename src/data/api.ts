@@ -51,7 +51,7 @@ export function roadviewUrl(p: { latitude: number; longitude: number }): string 
   return `${API_BASE}/api/roadview?lat=${p.latitude}&lng=${p.longitude}`;
 }
 
-const TIMEOUT_MS = 10000;
+const TIMEOUT_MS = 25000; // 서버가 캐시 없이 LH에서 새로 받을 때 10초를 넘기기도 해요
 
 export async function fetchNotices(): Promise<NoticeResult> {
   if (API_BASE === undefined) {

@@ -23,7 +23,7 @@ import { useRegion } from '@/context/region';
 import { useToast } from '@/context/toast';
 import type { HousingType } from '@/data/notices';
 import { useTheme } from '@/hooks/use-theme';
-import { STATUS_LABEL, getStatus, type NoticeStatus } from '@/lib/date';
+import { STATUS_LABEL, type NoticeStatus, noticeStatus } from '@/lib/date';
 import { isClosingSoon, sortNotices, STATUS_ORDER } from '@/lib/notice-sort';
 
 type StatusFilter = NoticeStatus | 'soon' | 'mine' | '';
@@ -55,8 +55,8 @@ export default function NoticesTab() {
             (status === 'soon'
               ? isClosingSoon(n)
               : status === 'mine'
-                ? eligibleTypes.includes(n.type) && getStatus(n.applyStart, n.applyEnd) !== 'closed'
-                : getStatus(n.applyStart, n.applyEnd) === status)) &&
+                ? eligibleTypes.includes(n.type) && noticeStatus(n) !== 'closed'
+                : noticeStatus(n) === status)) &&
           (!q || n.title.includes(q) || n.address.includes(q) || n.targets.some((x) => x.includes(q))),
       ),
     );
@@ -110,7 +110,8 @@ export default function NoticesTab() {
       </ScrollView>
       <View style={styles.listHead}>
         <Text style={[Type.captionStrong, { color: t.textSecondary }]}>
-          {filtered.length}건{status === 'mine' ? ' · 전세임대·장기전세는 진단 미지원' : ''}
+          {loading && notices.length === 0 ? '불러오는 중…' : `${filtered.length}건`}
+          {status === 'mine' ? ' · 전세임대·장기전세는 진단 미지원' : ''}
         </Text>
         {source && source !== 'api' ? (
           <Text style={[Type.caption, { color: source === 'sample' ? t.textTertiary : t.upcoming }]}>

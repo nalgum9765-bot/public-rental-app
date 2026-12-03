@@ -4,7 +4,7 @@ import MapView, { Marker } from 'react-native-maps';
 
 import type { Notice } from '@/data/notices';
 import { useTheme } from '@/hooks/use-theme';
-import { getStatus } from '@/lib/date';
+import { noticeStatus } from '@/lib/date';
 
 // 대한민국 전체가 보이는 초기 영역
 const KOREA_REGION = {
@@ -45,7 +45,7 @@ export function NoticeMap({ notices, fit }: { notices: Notice[]; fit?: boolean }
             coordinate={{ latitude: n.latitude, longitude: n.longitude }}
             title={n.title.replace('[샘플] ', '')}
             description={`${n.type}${n.units ? ` · ${n.units}호` : ''} · 눌러서 상세보기`}
-            pinColor={pinColor[getStatus(n.applyStart, n.applyEnd)]}
+            pinColor={pinColor[noticeStatus(n)]}
             onCalloutPress={() => router.push({ pathname: '/notice/[id]', params: { id: n.id } })}
           />
         ),

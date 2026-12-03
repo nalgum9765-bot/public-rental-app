@@ -5,24 +5,25 @@ import { BuildingArt } from '@/components/building-art';
 import { NoticeImage } from '@/components/notice-image';
 import { pressScale } from '@/components/ui';
 import { Font, Radius, Type } from '@/constants/theme';
-import { displayTitle, type Notice } from '@/data/notices';
+import { cardTitle, displayTitle, noticeTags, shortArea, type Notice } from '@/data/notices';
 import { useTheme } from '@/hooks/use-theme';
-import { dDayLabel, formatDate, getStatus } from '@/lib/date';
+import { formatDate, noticeStatus, noticeDDayLabel } from '@/lib/date';
 
 const short = (d: string) => formatDate(d).replace(/\(.\)/, '');
 
 /** 홈의 2열 공고 카드: 작은 건물 그림(유형·D-day) 아래 제목 · 월세 범위·세대 · 지역·일정 */
 export function NoticeTile({ notice }: { notice: Notice }) {
   const t = useTheme();
-  const status = getStatus(notice.applyStart, notice.applyEnd);
-  const label = dDayLabel(notice.applyStart, notice.applyEnd);
+  const status = noticeStatus(notice);
+  const label = noticeDDayLabel(notice);
   const urgent = status === 'open' && (label === '오늘 마감' || label === '마감 D-1');
   const badge = urgent
     ? { bg: t.danger, fg: '#FFFFFF' }
     : status === 'open'
       ? { bg: t.accent, fg: t.onAccent }
       : { bg: t.fill, fg: t.textSecondary };
-  const district = notice.address.split(' ').slice(0, 2).join(' ');
+  const area = shortArea(notice);
+  const chips = [...noticeTags(notice).filter((x) => x !== '정정'), ...notice.targets].slice(0, 2);
 
   return (
     <Pressable
@@ -32,7 +33,16 @@ export function NoticeTile({ notice }: { notice: Notice }) {
       accessibilityLabel={`${displayTitle(notice)}, ${label}`}>
       <View style={[styles.thumb, { borderColor: t.border }]}>
         <NoticeImage notice={notice}>
-          <BuildingArt seed={notice.id} type={notice.type} />
+          {notice.lhRef ? (
+            // 실제 공고는 사진이 없을 때 지역을 크게 쓴 표지 (회색 그림이 '사진 없음'처럼 보이지 않게)
+            <View style={[styles.cover, { backgroundColor: t.band }]}>
+              <Text style={[styles.coverText, { color: t.text }]} numberOfLines={1}>
+                {area}
+              </Text>
+            </View>
+          ) : (
+            <BuildingArt seed={notice.id} type={notice.type} />
+          )}
         </NoticeImage>
         <View style={styles.typeTag}>
           <Text style={[Type.tiny, { color: '#fff' }]}>{notice.type}</Text>
@@ -42,7 +52,7 @@ export function NoticeTile({ notice }: { notice: Notice }) {
         </View>
       </View>
       <Text style={[styles.title, { color: t.text }]} numberOfLines={2} lineBreakStrategyIOS="hangul-word">
-        {displayTitle(notice)}
+        {cardTitle(notice)}
       </Text>
       {notice.rent ? (
         <Text style={[Type.bodyStrong, { color: t.text }]} numberOfLines={1}>
@@ -51,9 +61,17 @@ export function NoticeTile({ notice }: { notice: Notice }) {
             <Text style={[Type.caption, { color: t.textSecondary }]}> · {notice.units.toLocaleString()}세대</Text>
           ) : null}
         </Text>
+      ) : chips.length ? (
+        <View style={styles.chips}>
+          {chips.map((c) => (
+            <View key={c} style={[styles.chip, { backgroundColor: t.fill }]}>
+              <Text style={[Type.tiny, { color: t.textSecondary }]}>{c}</Text>
+            </View>
+          ))}
+        </View>
       ) : null}
       <Text style={[Type.caption, { color: t.textTertiary }]} numberOfLines={1}>
-        {district} · {status === 'upcoming' ? `${short(notice.applyStart)} 시작` : `~${short(notice.applyEnd)} 마감`}
+        {area} · {status === 'upcoming' && !notice.phase ? `${short(notice.applyStart)} 시작` : `~${short(notice.applyEnd)} 마감`}
         {!notice.rent && notice.units ? ` · ${notice.units.toLocaleString()}세대` : ''}
       </Text>
     </Pressable>
@@ -61,7 +79,11 @@ export function NoticeTile({ notice }: { notice: Notice }) {
 }
 
 const styles = StyleSheet.create({
-  tile: { flexBasis: '47%', flexGrow: 1, minWidth: 0 },
+  tile: { flexBasis: '47%', flexGrow: 1, minWidth: 0, gap: 3 },
+  cover: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center', paddingHorizontal: 12, paddingTop: 14 },
+  coverText: { fontFamily: Font.bold, fontSize: 22, lineHeight: 28, letterSpacing: -0.6, textAlign: 'right' },
+  chips: { flexDirection: 'row', gap: 4, flexWrap: 'wrap' },
+  chip: { paddingHorizontal: 6, height: 20, borderRadius: 5, justifyContent: 'center' },
   thumb: {
     aspectRatio: 2,
     borderRadius: Radius.md,
@@ -87,5 +109,5 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     justifyContent: 'center',
   },
-  title: { fontFamily: Font.semibold, fontSize: 14, lineHeight: 20, letterSpacing: -0.2, marginTop: 8, minHeight: 40 },
+  title: { fontFamily: Font.semibold, fontSize: 14, lineHeight: 20, letterSpacing: -0.2, marginTop: 6, minHeight: 40 },
 });

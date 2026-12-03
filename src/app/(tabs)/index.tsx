@@ -16,7 +16,7 @@ import { useProfile } from '@/context/profile';
 import { useRegion } from '@/context/region';
 import type { Notice } from '@/data/notices';
 import { useTheme } from '@/hooks/use-theme';
-import { daysUntil, getStatus } from '@/lib/date';
+import { daysUntil, noticeStatus } from '@/lib/date';
 import { sortNotices } from '@/lib/notice-sort';
 
 const GRID = 4; // 묶음마다 보여줄 카드 수 (2열 × 2줄)
@@ -33,19 +33,18 @@ export default function HomeScreen() {
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const inRegion = useMemo(() => notices.filter((n) => !region || n.region === region), [notices, region]);
-  const byStatus = (s: string) => sortNotices(inRegion.filter((n) => getStatus(n.applyStart, n.applyEnd) === s));
+  const byStatus = (s: string) => sortNotices(inRegion.filter((n) => noticeStatus(n) === s));
   const open = byStatus('open');
   const upcoming = byStatus('upcoming');
   const mine = profile
-    ? sortNotices(
-        inRegion.filter((n) => eligibleTypes.includes(n.type) && getStatus(n.applyStart, n.applyEnd) !== 'closed'),
-      )
+    ? sortNotices(inRegion.filter((n) => eligibleTypes.includes(n.type) && noticeStatus(n) !== 'closed'))
     : [];
-  // 최근 공고: 마감 안 된 공고를 공고일이 최근인 순으로
-  const recent = inRegion
-    .filter((n) => getStatus(n.applyStart, n.applyEnd) !== 'closed')
-    .sort((a, b) => b.announceDate.localeCompare(a.announceDate));
-  const thisWeek = open.filter((n) => daysUntil(n.applyEnd) <= 7).length;
+  // 이번 주 마감: 접수중이면서 7일 안에 마감 (마감 빠른 순)
+  const closingWeek = open.filter((n) => daysUntil(n.applyEnd) <= 7);
+  const thisWeek = closingWeek.length;
+  // 그 밖의 접수중 공고 (마감까지 일주일 넘게 남은 것), 공고일 최근 순 — 섹션끼리 겹치지 않게
+  const weekIds = new Set(closingWeek.map((n) => n.id));
+  const recent = open.filter((n) => !weekIds.has(n.id)).sort((a, b) => b.announceDate.localeCompare(a.announceDate));
   const regionName = region ?? '전국';
 
   const toList = (status: string, focus = false): Href => ({
@@ -108,11 +107,11 @@ export default function HomeScreen() {
         ) : (
           <>
             <Section
-              title="최근 공고"
-              hint="새로 올라온 순"
-              items={recent}
-              empty={`${regionName}에 진행 중인 공고가 없어요`}
-              onMore={() => router.navigate(toList(''))}
+              title="이번 주 마감"
+              hint="마감이 가까운 순"
+              items={closingWeek}
+              empty={`${regionName}에 이번 주 마감되는 공고가 없어요`}
+              onMore={() => router.navigate(toList('open'))}
             />
             {mine.length ? (
               <Section
@@ -122,21 +121,23 @@ export default function HomeScreen() {
                 onMore={() => router.navigate(toList('mine'))}
               />
             ) : null}
-            <Section
-              title="마감 임박 공고"
-              hint="마감이 가까운 순"
-              items={open}
-              empty={`${regionName}에 접수중인 공고가 없어요`}
-              onMore={() => router.navigate(toList('open'))}
-            />
             {!profile ? <CheckPromo /> : null}
-            <Section
-              title="곧 접수가 시작돼요"
-              hint="시작이 빠른 순"
-              items={upcoming}
-              empty="예정된 공고가 없어요"
-              onMore={() => router.navigate(toList('upcoming'))}
-            />
+            {upcoming.length ? (
+              <Section
+                title="접수 예정"
+                hint="곧 접수가 시작돼요"
+                items={upcoming}
+                onMore={() => router.navigate(toList('upcoming'))}
+              />
+            ) : null}
+            {recent.length ? (
+              <Section
+                title="접수 중인 다른 공고"
+                hint="마감까지 여유 있는 공고"
+                items={recent}
+                onMore={() => router.navigate(toList('open'))}
+              />
+            ) : null}
           </>
         )}
 
@@ -166,9 +167,21 @@ function Shortcuts({ savedCount }: { savedCount: number }) {
   const t = useTheme();
   const { applications } = useMy();
   const items = [
-    { icon: 'heart-outline', color: t.text, label: '관심공고', badge: savedCount, go: () => router.navigate('/favorites') },
+    {
+      icon: 'heart-outline',
+      color: t.text,
+      label: '관심공고',
+      badge: savedCount,
+      go: () => router.navigate('/favorites'),
+    },
     { icon: 'shield-checkmark-outline', color: t.text, label: '자격진단', go: () => router.navigate('/check') },
-    { icon: 'document-text-outline', color: t.text, label: '신청 기록', badge: applications.length, go: () => router.push('/applications') },
+    {
+      icon: 'document-text-outline',
+      color: t.text,
+      label: '신청 기록',
+      badge: applications.length,
+      go: () => router.push('/applications'),
+    },
     { icon: 'calculator-outline', color: t.text, label: '전환 계산', go: () => router.push('/calc') },
     { icon: 'book-outline', color: t.text, label: '용어 풀이', go: () => router.push('/glossary') },
   ] as const;
@@ -249,7 +262,11 @@ function CheckPromo() {
   return (
     <Pressable
       onPress={() => router.push('/check')}
-      style={({ pressed }) => [styles.promo, { backgroundColor: t.subtle, borderColor: t.border, borderWidth: 1 }, pressScale(pressed)]}>
+      style={({ pressed }) => [
+        styles.promo,
+        { backgroundColor: t.subtle, borderColor: t.border, borderWidth: 1 },
+        pressScale(pressed),
+      ]}>
       <Mascot pose="shield" width={64} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={[Type.bodyStrong, { color: t.text }]}>내가 신청할 수 있는 공고만 보고 싶다면</Text>

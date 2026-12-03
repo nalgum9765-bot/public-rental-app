@@ -6,7 +6,7 @@ import { Font, Radius, Spacing, Type } from '@/constants/theme';
 import { priceShort, toPyeong, type Listing } from '@/data/complexes';
 import type { Notice } from '@/data/notices';
 import { useTheme } from '@/hooks/use-theme';
-import { STATUS_LABEL, getStatus } from '@/lib/date';
+import { STATUS_LABEL, noticeStatus } from '@/lib/date';
 
 /**
  * 공고 안의 매물 한 줄: 보증금·월세 / 주택형·집 종류·평수·모집 / 상태·지도 번호·지역·준공 / 비교 선택.
@@ -28,7 +28,7 @@ export function ListingRow({
 }) {
   const t = useTheme();
   const { complex, unit, pin } = listing;
-  const status = getStatus(notice.applyStart, notice.applyEnd);
+  const status = noticeStatus(notice);
   const statusColor = status === 'open' ? t.text : t.textTertiary;
 
   return (

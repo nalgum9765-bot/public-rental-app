@@ -66,3 +66,28 @@ export function dDayParts(applyStart: string, applyEnd: string): { big: string; 
   const left = daysUntil(applyEnd);
   return left === 0 ? { big: '오늘', small: '마감' } : { big: `D-${left}`, small: '마감까지' };
 }
+
+/**
+ * 공고 단위 상태. LH가 '공고중'(접수 시작 전, 시작일 미정)으로 준 공고는 마감 전까지 '접수예정'.
+ * 화면에서는 getStatus 대신 이 함수를 써요.
+ */
+export function noticeStatus(n: { applyStart: string; applyEnd: string; phase?: 'announced' }): NoticeStatus {
+  const s = getStatus(n.applyStart, n.applyEnd);
+  // 마감일 당일은 LH 상태가 늦게 바뀌어도 접수중으로 봄
+  return n.phase === 'announced' && s === 'open' && daysUntil(n.applyEnd) > 0 ? 'upcoming' : s;
+}
+
+/** 접수 시작일을 모르는 접수예정 공고인지 */
+const startUnknown = (n: { applyStart: string; applyEnd: string; phase?: 'announced' }) =>
+  noticeStatus(n) === 'upcoming' && n.phase === 'announced';
+
+export function noticeDDayLabel(n: { applyStart: string; applyEnd: string; phase?: 'announced' }): string {
+  return startUnknown(n) ? '접수 예정' : dDayLabel(n.applyStart, n.applyEnd);
+}
+
+export function noticeDDayParts(n: { applyStart: string; applyEnd: string; phase?: 'announced' }): {
+  big: string;
+  small: string;
+} {
+  return startUnknown(n) ? { big: '예정', small: '접수 전' } : dDayParts(n.applyStart, n.applyEnd);
+}

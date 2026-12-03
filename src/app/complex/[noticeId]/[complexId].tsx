@@ -15,7 +15,7 @@ import { useNotices } from '@/context/notices';
 import { toPyeong, type Complex, type Unit } from '@/data/complexes';
 import { displayTitle, isSampleNotice } from '@/data/notices';
 import { useTheme } from '@/hooks/use-theme';
-import { getStatus } from '@/lib/date';
+import { noticeStatus } from '@/lib/date';
 
 const SECTIONS = [
   { key: 'basic', label: '기본정보' },
@@ -52,7 +52,7 @@ export default function ComplexScreen() {
   const unit = complex.units[Math.min(unitIdx, complex.units.length - 1)];
   const area = (m2: number) => (pyeong ? `${toPyeong(m2)}평` : `${m2}㎡`);
   const supplyArea = (u: Unit) => Math.round((u.exclusive + u.common) * 100) / 100;
-  const status = getStatus(notice.applyStart, notice.applyEnd);
+  const status = noticeStatus(notice);
 
   return (
     <View style={{ flex: 1, backgroundColor: t.background }}>
